@@ -29,7 +29,7 @@ flowchart TB
         M[("🗂️ models.json + config.json\nDefault Dropdown + User BYOK LLMs")] --> H
         H --> D{"Clear Tier Mismatch\nor Failure Spiral?"}
         D -->|"Good Fit / Cooldown /\nAuto or Orchestrator"| P["🟢 Silent Pass-Through ({})"]
-        D -->|"Step-Up or Quota-Saver"| N["💡 Zero-Token UI Banner\nsystemMessage: ''\nmetadata.user_markdown: '💡 ModelFit Tip...'"]
+        D -->|"Clear Mismatch Only"| N["🎯 Zero-Token UI Banner\nsystemMessage: ''\nmetadata.user_markdown: '🎯 ModelFit · ...'"]
     end
 
     subgraph HOST["🧠 Host IDE Turn (Uninterrupted)"]
@@ -45,6 +45,24 @@ flowchart TB
 - **Zero Context Pollution:** In Google Antigravity, `PreInvocation` supports `{"systemMessage": {"systemMessage": "", "metadata": {"user_markdown": "..."}}}` — Antigravity renders the Markdown banner inline to you while passing `""` (**0 tokens**) to the model.
 - **Out-of-the-Box Default + BYOK Ready:** Starts immediately with the **Default Antigravity Dropdown** (`antigravity-default`), lets users add custom/BYOK models during `./install.sh` (or anytime via `/modelfit-setup`), and passively learns new models observed in sessions.
 - **Cache-Friendly Debouncing:** Skips mid-turn tool calls (`invocationNum > 0`), short confirmations (*"yes"*, *"proceed"*, *"lgtm"*), `Auto` / `Orchestrator` modes, and mid-conversation step-downs that would invalidate prompt caches.
+
+---
+
+## 🤫 Quiet by Default — Only Speaks Up When It Clearly Matters
+
+ModelFit is a nudge, not a nag. On everyday coding it stays completely silent, whatever model you pick.
+
+| Situation | What You See |
+| :--- | :--- |
+| Frontier model on the **first message** of a chat that's clearly lightweight (commit message, typo, format, docstring, quick lookup) | `🎯 ModelFit · Seems like you're drafting a commit message — Gemini Hydrogen (Medium) is lighter and faster for that.` |
+| Lightweight model on a clearly **deep-reasoning** prompt (architecture, concurrency, security, migrations) | `🎯 ModelFit · Seems like you're designing architecture — Gemini Neon (Medium) is a stronger fit for that.` |
+| Lighter model **stuck on repeated errors** | `🎯 ModelFit · Seems like you're hitting the same error again — Gemini Neon (Medium) might help break through.` |
+| Everyday coding, good fit, `Auto` / `Orchestrator`, confirmations (*"yes"*, *"lgtm"*), slash commands | *Nothing* |
+
+**Built-in restraint:**
+- **Per-chat budget:** at most 2 nudges per conversation; after a nudge it stays quiet unless you switch models (one debugging-loop rescue allowed).
+- **Learns from you:** if you ignore the same kind of nudge 3 times (e.g. *"Neon → lighter model"*), it snoozes that nudge for 7 days. Reset with `--reset-snoozes`.
+- **Cache-friendly:** quota-saver nudges only appear on the first message of a chat, so it never pushes a mid-thread model switch.
 
 ---
 

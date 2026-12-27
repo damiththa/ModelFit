@@ -272,7 +272,10 @@ class TestModelFitEngine(unittest.TestCase):
                 self.assertEqual(len(steps), 1)
                 sys_msg = steps[0]["systemMessage"]
                 self.assertEqual(sys_msg["systemMessage"], "")  # Zero tokens sent to LLM
-                self.assertIn("ModelFit Tip", sys_msg["metadata"]["user_markdown"])
+                md = sys_msg["metadata"]["user_markdown"]
+                self.assertTrue(md.startswith("🎯 **ModelFit**"), md)
+                self.assertNotIn("💡", md)
+                self.assertLess(len(md.split()), 30, md)
 
                 # 4. Cooldown suppresses back-to-back nudge on immediate next turn with same model
                 out_buf_cooldown = io.StringIO()
@@ -366,6 +369,72 @@ class TestModelFitEngine(unittest.TestCase):
         self.assertTrue(down_rec["shouldNudge"])
         self.assertEqual(down_rec["direction"], "downgrade")
         self.assertIn(down_rec["recommendedModel"], {"Local-Ollama-Fast", "Untagged-Mini-Helper"})
+
+    def test_quiet_by_default_on_everyday_prompts(self) -> None:
+        """Balanced mode must stay silent for normal coding, even on light or frontier models."""
+        cfg = dict(mf.DEFAULT_CONFIG)
+        traj = mf.parse_transcript(None)
+        everyday = [
+            "Implement a new POST /api/webhooks handler in server.py and add unit tests",
+            "Refactor the user service to use dependency injection",
+            "Why is this test failing with a KeyError?",
+            "Add pagination to the orders endpoint",
+        ]
+        for model in ("Gemini Hydrogen (Low)", "Gemini Hydrogen (High)", "Gemini Carbon (Medium)", "Gemini Neon (High)"):
+            active = mf.resolve_model(model, self.catalog)
+            pool, source = mf.build_candidate_pool(cfg, self.catalog, [], active)
+            for prompt in everyday:
+                d = mf.classify_task_demand(prompt, traj)
+                rec = mf.recommend_model(active, d, pool, source, cfg, traj)
+                self.assertFalse(rec["shouldNudge"], f"{model} nudged on everyday prompt: {prompt} -> {rec['userMarkdown']}")
+
+        # Frontier model + short generic prompt WITHOUT an explicit light-task signal stays silent
+        neon = mf.resolve_model("Gemini Neon (High)", self.catalog)
+        pool, source = mf.build_candidate_pool(cfg, self.catalog, [], neon)
+        d = mf.classify_task_demand("hello, can you help?", traj)
+        self.assertFalse(mf.recommend_model(neon, d, pool, source, cfg, traj)["shouldNudge"])
+
+    def test_nudge_copy_is_short_and_friendly(self) -> None:
+        cfg = dict(mf.DEFAULT_CONFIG)
+        traj = mf.parse_transcript(None)
+        neon = mf.resolve_model("Gemini Neon (High)", self.catalog)
+        pool, source = mf.build_candidate_pool(cfg, self.catalog, [], neon)
+        d = mf.classify_task_demand("Write a git commit message for fixing a typo in README.md", traj)
+        rec = mf.recommend_model(neon, d, pool, source, cfg, traj)
+        self.assertEqual(
+            rec["userMarkdown"],
+            "🎯 **ModelFit** · Seems like you're drafting a commit message — "
+            "**Gemini Hydrogen (Medium)** is lighter and faster for that.",
+        )
+
+    def test_conversation_budget_and_snooze_after_ignores(self) -> None:
+        # Budget: after one nudge, stay quiet on the same model; allow again if user switched
+        entry = {"count": 1, "lastModel": "Gemini Neon (High)", "spiralShown": False}
+        self.assertFalse(mf.nudge_allowed_in_conversation(entry, "Gemini Neon (High)", False, 2))
+        self.assertTrue(mf.nudge_allowed_in_conversation(entry, "Gemini Hydrogen (Low)", False, 2))
+        self.assertTrue(mf.nudge_allowed_in_conversation(entry, "Gemini Neon (High)", True, 2))
+        entry_full = {"count": 2, "lastModel": "Gemini Neon (High)", "spiralShown": True}
+        self.assertFalse(mf.nudge_allowed_in_conversation(entry_full, "Gemini Hydrogen (Low)", False, 2))
+
+        # Snooze: 3 ignored nudges of the same kind -> snoozed for 7 days; following resets
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp)
+            cfg = dict(mf.DEFAULT_CONFIG)
+            key = mf.feedback_key("Gemini Neon (High)", "downgrade")
+            now = 1_000_000.0
+            mf.record_nudge_feedback(key, False, cfg, data_dir, now)
+            mf.record_nudge_feedback(key, False, cfg, data_dir, now)
+            self.assertFalse(mf.is_snoozed(key, data_dir, now))
+            mf.record_nudge_feedback(key, False, cfg, data_dir, now)
+            self.assertTrue(mf.is_snoozed(key, data_dir, now + 86400))
+            self.assertFalse(mf.is_snoozed(key, data_dir, now + 8 * 86400))
+
+            key2 = mf.feedback_key("Gemini Hydrogen (Low)", "upgrade")
+            mf.record_nudge_feedback(key2, False, cfg, data_dir, now)
+            mf.record_nudge_feedback(key2, False, cfg, data_dir, now)
+            mf.record_nudge_feedback(key2, True, cfg, data_dir, now)
+            mf.record_nudge_feedback(key2, False, cfg, data_dir, now)
+            self.assertFalse(mf.is_snoozed(key2, data_dir, now))
 
     def test_cli_add_custom_model_persistence(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

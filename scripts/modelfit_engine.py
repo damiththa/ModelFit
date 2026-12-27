@@ -21,6 +21,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import time
 from typing import Any, Dict, List, Optional, Tuple
 
 
@@ -32,7 +33,10 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "mode": "nudge",  # "nudge" | "off"
     "directions": "both",  # "both" | "upgrade" | "downgrade"
     "sensitivity": "balanced",  # "conservative" | "balanced" | "strict"
-    "cooldownTurns": 3,
+    "maxNudgesPerConversation": 2,
+    "snoozeAfterIgnored": 3,
+    "snoozeDays": 7,
+    "iconStyle": "emoji",  # "emoji" (🎯) | "logo" (experimental inline SVG)
     "spiralEscalation": True,
     "maxTranscriptTurns": 12,
     "planPreset": "antigravity-default",  # "antigravity-default" | "antigravity-free" | "antigravity-paid" | "auto"
@@ -85,32 +89,32 @@ LIGHT_TASK_PATTERNS: List[Tuple[str, int, str]] = [
     (
         r"\b(?:write|draft|generate|suggest)\s+(?:a\s+|the\s+)?(?:git\s+)?(?:commit\s+message|pr\s+title|changelog\s+entry)\b",
         -24,
-        "draft a commit message or PR summary",
+        "drafting a commit message",
     ),
     (
         r"\b(?:fix|correct)\s+(?:a\s+|the\s+|this\s+)?(?:typo|typos|spelling|grammar|indentation|whitespace)\b",
         -26,
-        "fix a quick typo or formatting issue",
+        "fixing a typo",
     ),
     (
         r"\b(?:rename|reformat|prettify|format|indent|sort)\s+(?:this|the|these|all)?\b",
         -18,
-        "do a quick rename or format cleanup",
+        "doing a quick rename or format",
     ),
     (
         r"\b(?:add|write|update)\s+(?:a\s+|the\s+)?(?:docstring|docstrings|jsdoc|comment|comments|type\s+hint|type\s+annotations?)\b",
         -16,
-        "add docstrings, comments, or type hints",
+        "adding docstrings or comments",
     ),
     (
         r"\b(?:convert|translate)\s+(?:this\s+)?(?:json|yaml|yml|csv|toml|xml|curl)\s+(?:to|into)\b",
         -20,
-        "convert between data formats",
+        "converting data formats",
     ),
     (
         r"^(?:what\s+(?:is|does|command)|how\s+do\s+i|show\s+me\s+the\s+command|give\s+me\s+a\s+regex)\b",
         -15,
-        "look up a quick command or syntax question",
+        "looking up a quick command",
     ),
 ]
 
@@ -119,22 +123,22 @@ STANDARD_CODING_PATTERNS: List[Tuple[str, int, str]] = [
     (
         r"\b(?:implement|build|create|add|wire|integrate|expose)\s+(?:a\s+|an\s+|the\s+|new\s+)?(?:endpoint|route|handler|component|hook|service|cli|command|script|middleware|feature|function|class|module)\b",
         14,
-        "implement a feature or component",
+        "building a feature",
     ),
     (
         r"\b(?:write|add|update|fix)\s+(?:unit\s+|integration\s+|e2e\s+)?tests?\b",
         12,
-        "write or update tests",
+        "writing tests",
     ),
     (
         r"\b(?:refactor|extract|decouple|modularize|clean\s+up)\b",
         12,
-        "refactor existing code",
+        "refactoring code",
     ),
     (
         r"\b(?:bug|error|exception|traceback|failing|broken|crash)\b",
         10,
-        "investigate a bug or error",
+        "chasing a bug",
     ),
 ]
 
@@ -143,32 +147,32 @@ DEEP_REASONING_PATTERNS: List[Tuple[str, int, str]] = [
     (
         r"\b(?:architect(?:ure|ural)?|system\s+design|design\s+doc|rfc|trade-?offs?|feasibility|scalab(?:le|ility)|distributed|microservice|consensus|event-?driven|state\s+machine)\b",
         26,
-        "design system architecture or evaluate trade-offs",
+        "designing architecture",
     ),
     (
         r"\b(?:race\s+condition|deadlock|livelock|concurrency|thread-?safe|atomic|mutex|lock-?free|async\s+bug|event\s+loop\s+block|flaky|intermittent|heisenbug)\b",
         30,
-        "debug a concurrency or race-condition issue",
+        "debugging a race condition",
     ),
     (
         r"\b(?:memory\s+leak|bottleneck|profil(?:e|ing)|time\s+complexity|o\(n\^?\d*\)|latency\s+spike|throughput|zero-?copy|cache\s+invalidation)\b",
         24,
-        "solve a performance or algorithmic bottleneck",
+        "tuning performance",
     ),
     (
-        r"\b(?:security\s+audit|threat\s+model|vulnerabilit(?:y|ies)|auth(?:entication|orization)\s+bypass|injection|xss|csrf|ssrf|privilege\s+escalation|cryptograph\w*)\b",
+        r"\b(?:security\s+audit|threat\s+model|vulnerabilit(?:y|ies)|auth(?:entication|orization)\s+bypass|(?:sql|command|code|prompt|ldap|xml|template)\s+injection|xss|csrf|ssrf|privilege\s+escalation|cryptograph\w*)\b",
         28,
-        "run a security or vulnerability analysis",
+        "reviewing security",
     ),
     (
         r"\b(?:migration\s+plan|zero-?downtime|backwards?-?compatible|breaking\s+changes?|cross-?cutting|end-?to-?end\s+redesign|multi-?repo|monorepo)\b",
         24,
-        "plan a complex multi-file migration",
+        "planning a migration",
     ),
     (
         r"\b(?:root\s+cause|deep\s+dive|prove|formal(?:ly)?|invariant|edge\s+cases?)\b",
         16,
-        "do deep root-cause or edge-case analysis",
+        "digging into a root cause",
     ),
 ]
 
@@ -698,7 +702,7 @@ def classify_task_demand(
     unique_files = {f.lower() for f in file_mentions}
     if len(unique_files) >= 3:
         score += 16
-        signals.append(f"coordinate changes across {len(unique_files)} files")
+        signals.append(f"working across {len(unique_files)} files")
     elif len(unique_files) == 2:
         score += 7
 
@@ -710,28 +714,28 @@ def classify_task_demand(
     )
     if has_stack_trace:
         score += 16
-        signals.append("diagnose a stack trace or crash dump")
+        signals.append("reading a stack trace")
 
     code_fence_count = text.count("```") // 2
     if code_fence_count >= 2 or (code_fence_count == 1 and len(text.splitlines()) >= 18):
         score += 10
-        signals.append("analyze multi-line code or logs")
+        signals.append("analyzing code or logs")
 
     numbered_items = len(re.findall(r"(?:^|\n)\s*(?:\d+[.)]|[-*])\s+\S+", text))
     if numbered_items >= 4:
         score += 12
-        signals.append(f"work through a {numbered_items}-part requirement checklist")
+        signals.append(f"working through a {numbered_items}-part checklist")
 
     if word_count <= 9 and deep_hits == 0 and std_hits == 0 and not has_stack_trace:
         score -= 16
         if not signals:
-            signals.append("run a quick single-step request")
+            signals.append("asking something quick")
     elif word_count <= 16 and deep_hits == 0 and std_hits == 0 and light_hits == 0 and "?" in text:
         score -= 12
-        signals.append("answer a quick lookup question")
+        signals.append("asking a quick question")
     elif word_count >= 85:
         score += 12
-        signals.append("work through a detailed multi-requirement spec")
+        signals.append("working through a detailed spec")
     elif word_count >= 45 and deep_hits > 0:
         score += 8
 
@@ -744,8 +748,7 @@ def classify_task_demand(
 
     if is_failure_spiral:
         score = max(score + 28, 76)
-        err_note = f"{consecutive_errors} recent error(s)" if consecutive_errors >= 1 else "unresolved retry"
-        signals.insert(0, f"break out of a repeated debugging loop ({err_note})")
+        signals.insert(0, "hitting the same error again")
 
     score = max(5, min(98, score))
 
@@ -763,7 +766,7 @@ def classify_task_demand(
         target_capability = 3.10
 
     if not signals:
-        signals.append("standard coding / conversational turn")
+        signals.append("working on everyday coding")
 
     # Deduplicate signals preserving order
     dedup_signals: List[str] = []
@@ -777,6 +780,7 @@ def classify_task_demand(
         "tierLabel": tier_label,
         "targetCapability": target_capability,
         "isFailureSpiral": is_failure_spiral,
+        "hasLightSignal": light_hits > 0,
         "signals": dedup_signals[:4],
     }
 
@@ -929,6 +933,34 @@ def should_bypass_hook(
     return False, ""
 
 
+def _nudge_icon(config: Dict[str, Any]) -> str:
+    """Returns the ModelFit brand mark used at the start of every nudge banner.
+
+    `iconStyle: "emoji"` (default) uses the 🎯 brand emoji, which renders everywhere.
+    `iconStyle: "logo"` is an opt-in experiment that embeds the plugin's own SVG logo via
+    an inline <img> tag; whether it renders depends on the host chat renderer.
+    """
+    style = str(config.get("iconStyle", "emoji") or "emoji").lower()
+    if style == "logo":
+        logo_path = PLUGIN_ROOT / "assets" / "logo.svg"
+        if logo_path.exists():
+            return f'<img src="{logo_path.as_uri()}" width="16" height="16" alt="ModelFit" />'
+    return "🎯"
+
+
+def build_nudge_markdown(config: Dict[str, Any], intent: str, model_name: str, kind: str) -> str:
+    """Builds a short, friendly, single-sentence nudge."""
+    if kind == "downgrade":
+        tail = "is lighter and faster for that."
+    elif kind == "spiral":
+        tail = "might help break through."
+    elif kind == "generic-upgrade":
+        tail = "(if you have them) are a stronger fit for that."
+    else:
+        tail = "is a stronger fit for that."
+    return f"{_nudge_icon(config)} **ModelFit** · Seems like you're {intent} — **{model_name}** {tail}"
+
+
 def recommend_model(
     active_model: Dict[str, Any],
     demand: Dict[str, Any],
@@ -938,7 +970,15 @@ def recommend_model(
     trajectory: Dict[str, Any],
     include_setup_hint: bool = False,
 ) -> Dict[str, Any]:
-    """Compares active_model against task demand & available pool to decide if a gentle nudge helps."""
+    """Decides whether a nudge is clearly worth showing. Quiet by default.
+
+    Balanced (default) only nudges on clear-cut mismatches:
+    - Step-up: a lightweight model (capability < 2.0) on a strongly deep-reasoning prompt
+      (Tier 3, demand >= 72), or a repeated-error debugging loop on a non-frontier model.
+    - Step-down: a frontier model on the FIRST message of a conversation that explicitly matches
+      a lightweight task pattern (commit message, typo fix, format, docstring, lookup...).
+    Everyday coding on any reasonable model stays silent.
+    """
     directions = str(config.get("directions", "both")).lower()
     sensitivity = str(config.get("sensitivity", "balanced")).lower()
     turn_count = int(trajectory.get("turn_count", 1) or 1)
@@ -947,45 +987,42 @@ def recommend_model(
     rec_tier = int(demand["recommendedTier"])
     target_cap = float(demand["targetCapability"])
     demand_score = int(demand["demandScore"])
+    has_light_signal = bool(demand.get("hasLightSignal"))
+    active_cap = float(active_model["capability"])
+    active_cost = float(active_model["cost"])
 
     concrete_candidates = [m for m in pool if not m.get("dynamicRouter")]
-    router_candidates = [m for m in pool if m.get("dynamicRouter")]
 
-    # Sensitivity thresholds
     if sensitivity == "strict":
-        upgrade_gap_min = 0.55
-        downgrade_min_cost = 2.20
-        downgrade_cost_saving = 0.85
-        allow_midthread_downgrade = True
+        upgrade_ok = (target_cap - active_cap) >= 0.55
+        down_min_cost, down_saving, down_max_turn, down_max_score, down_need_light = 2.20, 0.85, 999, 34, False
     elif sensitivity == "conservative":
-        upgrade_gap_min = 1.25
-        downgrade_min_cost = 3.20
-        downgrade_cost_saving = 1.40
-        allow_midthread_downgrade = False
+        upgrade_ok = False  # Debugging-loop rescues only
+        down_min_cost, down_saving, down_max_turn, down_max_score, down_need_light = 3.20, 1.40, 1, 14, True
     else:  # balanced (default)
-        upgrade_gap_min = 0.85
-        downgrade_min_cost = 2.75
-        downgrade_cost_saving = 1.15
-        allow_midthread_downgrade = False
+        upgrade_ok = rec_tier == 3 and demand_score >= 72 and active_cap < 2.0
+        down_min_cost, down_saving, down_max_turn, down_max_score, down_need_light = 2.75, 1.15, 1, 22, True
 
-    intent_phrase = demand.get("signals", ["complete this task"])[0]
+    spiral_ok = is_spiral and active_cap < 3.0
+    intent = demand.get("signals", ["working on this"])[0]
     signals_summary = ", ".join(demand.get("signals", [])[:2])
 
-    # --- 1. Check Step-Up (Upgrade) ---
-    cap_gap = round(target_cap - float(active_model["capability"]), 2)
-    needs_upgrade = (cap_gap >= upgrade_gap_min) or (
-        is_spiral and float(active_model["capability"]) < 3.0
-    )
+    def _result(direction: str, model_name: str, kind: str) -> Dict[str, Any]:
+        markdown = build_nudge_markdown(config, intent, model_name, kind)
+        return {
+            "shouldNudge": True,
+            "direction": direction,
+            "recommendedModel": model_name,
+            "alternativeRouter": None,
+            "reason": f"Seems like you're {intent}; {model_name} fits that better than {active_model['displayName']}.",
+            "userMarkdown": markdown,
+            "poolSource": pool_source,
+        }
 
-    if directions in {"both", "upgrade"} and needs_upgrade:
-        stronger = [
-            m
-            for m in concrete_candidates
-            if float(m["capability"]) >= float(active_model["capability"]) + max(0.35, upgrade_gap_min * 0.6)
-        ]
+    # --- 1. Step-Up ---
+    if directions in {"both", "upgrade"} and (upgrade_ok or spiral_ok):
+        stronger = [m for m in concrete_candidates if float(m["capability"]) >= active_cap + 0.35]
         if stronger:
-            # Prefer the cleanest fit that satisfies target_cap without overshooting unnecessarily,
-            # or the strongest available model if none reaches target_cap.
             meeting = [m for m in stronger if float(m["capability"]) >= target_cap - 0.15]
             if meeting:
                 meeting.sort(key=lambda m: (float(m["cost"]), float(m["capability"])))
@@ -993,151 +1030,129 @@ def recommend_model(
             else:
                 stronger.sort(key=lambda m: float(m["capability"]), reverse=True)
                 best = stronger[0]
+            return _result("upgrade", best["displayName"], "spiral" if spiral_ok and not upgrade_ok else "upgrade")
 
-            alt_router = router_candidates[0]["displayName"] if (router_candidates and rec_tier == 3) else None
-            alt_text = f" (or **{alt_router}**)" if alt_router else ""
-            why_better = best["strengths"].lower() or "deeper reasoning"
-            reason = (
-                f"It seems like you're trying to **{intent_phrase}** (currently on **{active_model['displayName']}**). "
-                f"For tasks like that, **{best['displayName']}**{alt_text} is a better choice — optimized for {why_better}."
-            )
-            markdown = (
-                f"💡 **ModelFit Tip:** Seems like you're trying to **{intent_phrase}** "
-                f"(currently on **{active_model['displayName']}**). "
-                f"For tasks like that, **{best['displayName']}**{alt_text} is a better choice — "
-                f"built for {why_better}."
-            )
-            if include_setup_hint and pool_source == "auto-learned":
-                markdown += " *(Run `/modelfit-setup` anytime to customize your dropdown models.)*"
+        if pool_source == "auto-learned" and active_model["baseTier"] == 1 and (rec_tier == 3 or spiral_ok):
+            return _result("upgrade", "Gemini Neon or Orchestrator", "generic-upgrade")
 
-            return {
-                "shouldNudge": True,
-                "direction": "upgrade",
-                "recommendedModel": best["displayName"],
-                "alternativeRouter": alt_router,
-                "reason": reason,
-                "userMarkdown": markdown,
-                "poolSource": pool_source,
-            }
-
-        # Only if pool is auto-learned (user hasn't locked their dropdown yet) and we hit Tier 3 on Tier 1
-        if pool_source == "auto-learned" and active_model["baseTier"] == 1 and rec_tier == 3:
-            reason = (
-                f"It seems like you're trying to **{intent_phrase}** (currently on **{active_model['displayName']}**). "
-                "For deep-reasoning tasks like that, **Gemini Neon** or **Orchestrator** (if in your dropdown) is a better choice."
-            )
-            markdown = (
-                f"💡 **ModelFit Tip:** Seems like you're trying to **{intent_phrase}** "
-                f"(currently on **{active_model['displayName']}**). "
-                "For tasks like that, **Gemini Neon** or **Orchestrator** (if available in your dropdown) is a better choice. "
-                "*(Use `/modelfit-setup` once to set your exact dropdown list.)*"
-            )
-            return {
-                "shouldNudge": True,
-                "direction": "upgrade",
-                "recommendedModel": "Gemini Neon / Orchestrator (if available)",
-                "alternativeRouter": "Orchestrator",
-                "reason": reason,
-                "userMarkdown": markdown,
-                "poolSource": pool_source,
-            }
-
-    # --- 2. Check Step-Down (Quota & Latency Saver) ---
-    # Avoid mid-conversation step-down nudges that would bust prompt caches on quick follow-ups
-    early_turn_ok = (turn_count <= 2) or allow_midthread_downgrade
+    # --- 2. Step-Down (Quota & Latency Saver) ---
     can_downgrade = (
         directions in {"both", "downgrade"}
         and rec_tier == 1
+        and demand_score <= down_max_score
+        and (has_light_signal or not down_need_light)
+        and turn_count <= down_max_turn
         and not is_spiral
         and not active_errors
-        and early_turn_ok
-        and float(active_model["cost"]) >= downgrade_min_cost
-        and (sensitivity != "conservative" or demand_score <= 22)
+        and active_cost >= down_min_cost
     )
-
     if can_downgrade:
         lighter = [
             m
             for m in concrete_candidates
-            if m["baseTier"] == 1
-            and float(active_model["cost"]) - float(m["cost"]) >= downgrade_cost_saving
+            if m["baseTier"] == 1 and active_cost - float(m["cost"]) >= down_saving
         ]
         if not lighter:
-            # Fall back to a Tier 2 low-cost model if user has no Tier 1 in a custom pool
             lighter = [
                 m
                 for m in concrete_candidates
-                if float(m["capability"]) >= 1.1
-                and float(active_model["cost"]) - float(m["cost"]) >= downgrade_cost_saving
+                if float(m["capability"]) >= 1.1 and active_cost - float(m["cost"]) >= down_saving
             ]
-
         if lighter:
-            # Pick a comfortable Tier 1 model (prefer Medium/default over ultra-low if available)
             lighter.sort(key=lambda m: (abs(float(m["capability"]) - 1.3), float(m["cost"])))
-            best = lighter[0]
-            reason = (
-                f"It seems like you're trying to **{intent_phrase}** (currently on **{active_model['displayName']}**). "
-                f"For lightweight prompts like that, **{best['displayName']}** is a better choice — faster response and saves frontier quota."
-            )
-            markdown = (
-                f"💡 **ModelFit Tip:** Seems like you're trying to **{intent_phrase}** "
-                f"(currently on **{active_model['displayName']}**). "
-                f"For lightweight tasks like that, **{best['displayName']}** is a better choice — "
-                "it responds faster and saves your frontier quota."
-            )
-            if include_setup_hint and pool_source == "auto-learned":
-                markdown += " *(Run `/modelfit-setup` anytime to customize your dropdown list.)*"
-
-            return {
-                "shouldNudge": True,
-                "direction": "downgrade",
-                "recommendedModel": best["displayName"],
-                "alternativeRouter": None,
-                "reason": reason,
-                "userMarkdown": markdown,
-                "poolSource": pool_source,
-            }
+            return _result("downgrade", lighter[0]["displayName"], "downgrade")
 
     return {
         "shouldNudge": False,
         "direction": "none",
         "recommendedModel": active_model["displayName"],
         "alternativeRouter": None,
-        "reason": f"**{active_model['displayName']}** is a good fit for {demand['tierLabel']} ({signals_summary}).",
+        "reason": f"{active_model['displayName']} is a good fit for {demand['tierLabel']} ({signals_summary}).",
         "userMarkdown": "",
         "poolSource": pool_source,
     }
 
 
-def check_cooldown(
-    conv_state: Dict[str, Any],
-    conversation_id: str,
-    turn_count: int,
+def nudge_allowed_in_conversation(
+    conv_entry: Optional[Dict[str, Any]],
     active_model_name: str,
-    recommendation: Dict[str, Any],
-    demand: Dict[str, Any],
-    cooldown_turns: int,
+    is_spiral: bool,
+    max_per_conversation: int,
 ) -> bool:
-    """Returns True if cooldown suppresses this nudge to prevent alert fatigue."""
-    if not conversation_id:
-        return False
-    entry = conv_state.get(conversation_id)
-    if not isinstance(entry, dict):
-        return False
+    """Per-conversation nudge budget so ModelFit never feels like it is always there.
 
-    # Always allow a newly triggered failure-spiral rescue nudge if we haven't already nudged for a spiral
-    if demand.get("isFailureSpiral") and not entry.get("wasSpiral"):
-        return False
-
-    # If the user changed models since the last nudge, reset cooldown
-    if entry.get("activeModel") and entry.get("activeModel") != active_model_name:
-        return False
-
-    last_turn = int(entry.get("turnCount", -999))
-    if turn_count > 0 and (turn_count - last_turn) < max(1, cooldown_turns):
+    - At most `maxNudgesPerConversation` nudges per conversation (default 2).
+    - After a nudge, stay quiet unless the user switches models (a fresh situation),
+      except one debugging-loop rescue per conversation.
+    """
+    if not isinstance(conv_entry, dict) or not conv_entry:
         return True
-
+    if is_spiral and not conv_entry.get("spiralShown"):
+        return True
+    if int(conv_entry.get("count", 0)) >= max(1, max_per_conversation):
+        return False
+    if conv_entry.get("lastModel") and conv_entry.get("lastModel") != active_model_name:
+        return True
     return False
+
+
+def get_feedback_path(data_dir: Optional[Path] = None) -> Path:
+    base = data_dir if data_dir is not None else get_data_dir()
+    return base / ".nudge_feedback.json"
+
+
+def load_feedback(data_dir: Optional[Path] = None) -> Dict[str, Any]:
+    path = get_feedback_path(data_dir)
+    if path.exists():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and isinstance(data.get("pairs"), dict):
+                return data
+        except Exception:
+            pass
+    return {"pairs": {}}
+
+
+def save_feedback(feedback: Dict[str, Any], data_dir: Optional[Path] = None) -> None:
+    path = get_feedback_path(data_dir)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(feedback, indent=2) + "\n", encoding="utf-8")
+    except Exception:
+        pass
+
+
+def feedback_key(active_model_name: str, direction: str) -> str:
+    return f"{active_model_name.lower()}|{direction}"
+
+
+def record_nudge_feedback(
+    key: str,
+    followed: bool,
+    config: Dict[str, Any],
+    data_dir: Optional[Path] = None,
+    now: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Learns from ignored nudges: after N ignores of the same nudge, snooze it for D days."""
+    now_ts = time.time() if now is None else now
+    feedback = load_feedback(data_dir)
+    pair = feedback["pairs"].get(key) or {"ignored": 0, "snoozedUntil": 0}
+    if followed:
+        pair["ignored"] = 0
+    else:
+        pair["ignored"] = int(pair.get("ignored", 0)) + 1
+        if pair["ignored"] >= max(1, int(config.get("snoozeAfterIgnored", 3))):
+            pair["snoozedUntil"] = now_ts + 86400 * max(1, int(config.get("snoozeDays", 7)))
+            pair["ignored"] = 0
+    feedback["pairs"][key] = pair
+    save_feedback(feedback, data_dir)
+    return pair
+
+
+def is_snoozed(key: str, data_dir: Optional[Path] = None, now: Optional[float] = None) -> bool:
+    now_ts = time.time() if now is None else now
+    pair = load_feedback(data_dir)["pairs"].get(key) or {}
+    return float(pair.get("snoozedUntil", 0) or 0) > now_ts
 
 
 def generate_html_widget(
@@ -1293,8 +1308,17 @@ def run_hook_from_stdin() -> int:
 
     workspace_paths = hook_input.get("workspacePaths") or []
     config = load_config(workspace_paths=workspace_paths)
-    catalog = load_catalog()
+    if str(config.get("mode", "nudge")).lower() == "off":
+        print("{}")
+        return 0
 
+    # Only ever act at the start of a user turn (invocationNum == 0)
+    inv = hook_input.get("invocationNum", 0)
+    if isinstance(inv, int) and inv > 0:
+        print("{}")
+        return 0
+
+    catalog = load_catalog()
     transcript_path = hook_input.get("transcriptPath")
     trajectory = parse_transcript(
         transcript_path,
@@ -1325,6 +1349,21 @@ def run_hook_from_stdin() -> int:
         to_learn.append(raw_model_name)
     learned_models = record_learned_models(to_learn, catalog, custom_models=custom_models)
 
+    state_path = get_conv_state_path(hook_input)
+    conv_state = load_conv_state(state_path)
+    conversation_id = str(hook_input.get("conversationId", "") or "").strip()
+    conv_entry = conv_state.get(conversation_id) if conversation_id else None
+    turn_count = max(1, int(trajectory.get("turn_count", 1) or 1))
+
+    # Learn from the previous nudge: did the user switch models on the next turn, or keep going?
+    if isinstance(conv_entry, dict) and conv_entry.get("awaitingFeedback"):
+        if turn_count > int(conv_entry.get("lastTurn", turn_count)):
+            followed = active_model["displayName"] != conv_entry.get("lastModel")
+            record_nudge_feedback(str(conv_entry.get("feedbackKey", "")), followed, config)
+            conv_entry["awaitingFeedback"] = False
+            conv_state[conversation_id] = conv_entry
+            save_conv_state(state_path, conv_state)
+
     bypass, _ = should_bypass_hook(hook_input, prompt_text, config, trajectory, active_model)
     if bypass:
         print("{}")
@@ -1337,11 +1376,6 @@ def run_hook_from_stdin() -> int:
     )
     pool, pool_source = build_candidate_pool(config, catalog, learned_models, active_model)
 
-    state_path = get_conv_state_path(hook_input)
-    conv_state = load_conv_state(state_path)
-    conversation_id = str(hook_input.get("conversationId", "") or "").strip()
-    already_hinted_setup = bool(conv_state.get(conversation_id, {}).get("setupHintShown", False))
-
     recommendation = recommend_model(
         active_model=active_model,
         demand=demand,
@@ -1349,35 +1383,37 @@ def run_hook_from_stdin() -> int:
         pool_source=pool_source,
         config=config,
         trajectory=trajectory,
-        include_setup_hint=(not already_hinted_setup),
     )
-
     if not recommendation["shouldNudge"]:
         print("{}")
         return 0
 
-    turn_count = max(1, int(trajectory.get("turn_count", 1) or 1))
-    cooldown_turns = int(config.get("cooldownTurns", 3))
-    if check_cooldown(
-        conv_state=conv_state,
-        conversation_id=conversation_id,
-        turn_count=turn_count,
-        active_model_name=active_model["displayName"],
-        recommendation=recommendation,
-        demand=demand,
-        cooldown_turns=cooldown_turns,
+    is_spiral = bool(demand.get("isFailureSpiral"))
+    if not nudge_allowed_in_conversation(
+        conv_entry,
+        active_model["displayName"],
+        is_spiral,
+        int(config.get("maxNudgesPerConversation", 2)),
     ):
         print("{}")
         return 0
 
+    fb_key = feedback_key(active_model["displayName"], recommendation["direction"])
+    if not is_spiral and is_snoozed(fb_key):
+        print("{}")
+        return 0
+
     if conversation_id:
+        prev = conv_entry if isinstance(conv_entry, dict) else {}
         conv_state[conversation_id] = {
-            "turnCount": turn_count,
-            "activeModel": active_model["displayName"],
+            "count": int(prev.get("count", 0)) + 1,
+            "lastTurn": turn_count,
+            "lastModel": active_model["displayName"],
             "recommendedModel": recommendation["recommendedModel"],
             "direction": recommendation["direction"],
-            "wasSpiral": bool(demand.get("isFailureSpiral")),
-            "setupHintShown": True,
+            "spiralShown": bool(prev.get("spiralShown")) or is_spiral,
+            "awaitingFeedback": True,
+            "feedbackKey": fb_key,
         }
         save_conv_state(state_path, conv_state)
 
@@ -1478,6 +1514,16 @@ def main(argv: Optional[List[str]] = None) -> int:
         action="store_true",
         help="Clear custom availableModels list and fall back to planPreset",
     )
+    parser.add_argument(
+        "--set-icon",
+        choices=["emoji", "logo"],
+        help="Nudge brand mark: 'emoji' (🎯, default) or 'logo' (experimental inline SVG)",
+    )
+    parser.add_argument(
+        "--reset-snoozes",
+        action="store_true",
+        help="Clear learned nudge snoozes (nudges you ignored 3+ times)",
+    )
     parser.add_argument("--list-catalog", action="store_true", help="Print model families and plan presets")
     parser.add_argument("--status", action="store_true", help="Print current ModelFit config and learned models")
     parser.add_argument("--doctor", action="store_true", help="Verify runtime requirements and bundle integrity")
@@ -1488,6 +1534,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         report = check_environment()
         print(json.dumps(report, indent=2))
         return 0 if report["status"] == "healthy" else 1
+
+    if args.reset_snoozes:
+        save_feedback({"pairs": {}})
+        print(json.dumps({"status": "snoozes cleared"}, indent=2))
+        return 0
 
     if args.list_catalog:
         catalog = load_catalog()
@@ -1517,6 +1568,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         or args.add_custom_model is not None
         or args.clear_custom_models
         or args.clear_models
+        or args.set_icon
     ):
         current_cfg = load_config()
         catalog = load_catalog()
@@ -1537,6 +1589,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             updates["sensitivity"] = args.set_sensitivity
         if args.set_preset:
             updates["planPreset"] = args.set_preset
+        if args.set_icon:
+            updates["iconStyle"] = args.set_icon
         if args.clear_models:
             updates["availableModels"] = []
         elif args.set_models is not None:
@@ -1583,6 +1637,9 @@ def main(argv: Optional[List[str]] = None) -> int:
                     "learnedModels": learned,
                     "effectivePoolSource": source,
                     "effectiveDropdownPool": [m["displayName"] for m in pool],
+                    "snoozedNudges": [
+                        k for k in load_feedback()["pairs"].keys() if is_snoozed(k)
+                    ],
                 },
                 indent=2,
             )

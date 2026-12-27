@@ -24,9 +24,11 @@ Resolve [modelfit_engine.py](../../scripts/modelfit_engine.py) relative to this 
   - `upgrade` — Only nudges when a stronger model is recommended.
   - `downgrade` — Only nudges when a lighter/faster model can save quota.
 - **`sensitivity`**:
-  - `balanced` *(Default)* — Nudges on clear tier gaps without nagging daily-driver models on mid-thread follow-ups.
-  - `conservative` — Only nudges extreme mismatches (Tier 1 vs. Tier 3) or active failure spirals.
-  - `strict` — Tighter quota-saving and capability matching across all turns.
+  - `balanced` *(Default)* — Quiet by default. Only nudges clear-cut mismatches: a lightweight model on a strongly deep-reasoning prompt, a frontier model on a clearly lightweight first message, or repeated errors.
+  - `conservative` — Only nudges to rescue repeated-error debugging loops (plus extreme quota-savers).
+  - `strict` — Nudges on smaller capability gaps and on any turn (noisier; for users who want tight matching).
+- **Restraint settings** (in `config.json`): `maxNudgesPerConversation` (default `2`), `snoozeAfterIgnored` (default `3`), `snoozeDays` (default `7`). Clear learned snoozes with `--reset-snoozes`.
+- **`iconStyle`**: `emoji` *(Default, 🎯)* or `logo` (experimental: embeds the plugin's SVG logo inline; may not render in every chat surface). Set with `--set-icon <emoji|logo>`.
 
 ## Steps
 
