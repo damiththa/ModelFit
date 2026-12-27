@@ -294,6 +294,92 @@ class TestModelFitEngine(unittest.TestCase):
         avg_ms = ((time.perf_counter() - start) / 20.0) * 1000.0
         self.assertLess(avg_ms, 5.0, f"Expected <5ms per evaluation, got {avg_ms:.2f}ms")
 
+    def test_default_antigravity_preset_works_out_of_the_box(self) -> None:
+        cfg = dict(mf.DEFAULT_CONFIG)
+        self.assertEqual(cfg["planPreset"], "antigravity-default")
+        traj = mf.parse_transcript(None)
+
+        active_hydro = mf.resolve_model("Gemini Hydrogen (Low)", self.catalog)
+        pool, source = mf.build_candidate_pool(cfg, self.catalog, [], active_hydro)
+        self.assertEqual(source, "preset:antigravity-default")
+        pool_names = {m["displayName"] for m in pool}
+        self.assertIn("Gemini Neon (High)", pool_names)
+        self.assertIn("Gemini Carbon (Medium)", pool_names)
+        self.assertIn("Orchestrator (Neon)", pool_names)
+
+        hard_demand = mf.classify_task_demand(
+            "Architect a distributed state machine and debug the thread-safe mutex deadlock race condition",
+            traj,
+        )
+        rec = mf.recommend_model(active_hydro, hard_demand, pool, source, cfg, traj)
+        self.assertTrue(rec["shouldNudge"])
+        self.assertEqual(rec["direction"], "upgrade")
+
+    def test_byok_and_custom_user_llms(self) -> None:
+        # 1. Built-in open/BYOK families resolve out of the box
+        r1 = mf.resolve_model("deepseek-r1", self.catalog)
+        self.assertTrue(r1["known"])
+        self.assertEqual(r1["baseTier"], 3)
+
+        codestral = mf.resolve_model("Codestral-2501", self.catalog)
+        self.assertTrue(codestral["known"])
+        self.assertEqual(codestral["baseTier"], 2)
+
+        llama_small = mf.resolve_model("llama-3.2-8b-instruct", self.catalog)
+        self.assertTrue(llama_small["known"])
+        self.assertEqual(llama_small["baseTier"], 1)
+
+        # 2. Custom / private enterprise BYOK LLMs registered via customModels or Name:Tier
+        custom_map = {
+            "Acme-Internal-Reasoner": {"tier": 3},
+            "Local-Ollama-Fast": {"tier": 1},
+        }
+        cfg = dict(mf.DEFAULT_CONFIG)
+        cfg["availableModels"] = ["Local-Ollama-Fast", "Acme-Internal-Reasoner", "Untagged-Mini-Helper"]
+        cfg["customModels"] = custom_map
+
+        traj = mf.parse_transcript(None)
+        active_fast = mf.resolve_model("Local-Ollama-Fast", self.catalog, custom_models=custom_map)
+        self.assertTrue(active_fast["known"])
+        self.assertEqual(active_fast["baseTier"], 1)
+
+        pool, source = mf.build_candidate_pool(cfg, self.catalog, [], active_fast)
+        self.assertEqual(source, "configured")
+        pool_by_name = {m["displayName"]: m for m in pool}
+        self.assertEqual(pool_by_name["Acme-Internal-Reasoner"]["baseTier"], 3)
+        self.assertEqual(pool_by_name["Untagged-Mini-Helper"]["baseTier"], 1)
+
+        # Upgrade nudge recommends the user's custom Tier 3 BYOK model
+        hard_demand = mf.classify_task_demand(
+            "Perform a security audit and concurrency deadlock root-cause analysis across auth.py, token.py, and session.py",
+            traj,
+        )
+        up_rec = mf.recommend_model(active_fast, hard_demand, pool, source, cfg, traj)
+        self.assertTrue(up_rec["shouldNudge"])
+        self.assertEqual(up_rec["direction"], "upgrade")
+        self.assertEqual(up_rec["recommendedModel"], "Acme-Internal-Reasoner")
+
+        # Downgrade nudge from custom Tier 3 BYOK model recommends user's custom Tier 1 model
+        active_heavy = mf.resolve_model("Acme-Internal-Reasoner", self.catalog, custom_models=custom_map)
+        easy_demand = mf.classify_task_demand("Fix the typo in README.md", traj)
+        down_rec = mf.recommend_model(active_heavy, easy_demand, pool, source, cfg, traj)
+        self.assertTrue(down_rec["shouldNudge"])
+        self.assertEqual(down_rec["direction"], "downgrade")
+        self.assertIn(down_rec["recommendedModel"], {"Local-Ollama-Fast", "Untagged-Mini-Helper"})
+
+    def test_cli_add_custom_model_persistence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_path = Path(tmp) / "config.json"
+            with patch.object(mf, "CONFIG_PATH", cfg_path):
+                out_buf = io.StringIO()
+                with patch.object(sys, "stdout", out_buf):
+                    rc = mf.main(["--add-custom-model", "My-Custom-Reasoner:3, Fast-Local-Coder:1"])
+                self.assertEqual(rc, 0)
+                saved = mf.load_config(cfg_path)
+                self.assertEqual(saved["planPreset"], "antigravity-default")
+                self.assertEqual(saved["customModels"]["My-Custom-Reasoner"]["tier"], 3)
+                self.assertEqual(saved["customModels"]["Fast-Local-Coder"]["tier"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

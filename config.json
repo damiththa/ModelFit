@@ -5,6 +5,7 @@
   "cooldownTurns": 3,
   "spiralEscalation": true,
   "maxTranscriptTurns": 12,
-  "planPreset": "auto",
-  "availableModels": []
+  "planPreset": "antigravity-default",
+  "availableModels": [],
+  "customModels": {}
 }

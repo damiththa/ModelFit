@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "thinkingLevels": {
     "low": {
       "label": "Low",
@@ -27,21 +27,8 @@
     }
   },
   "planPresets": {
-    "auto": {
-      "description": "Uses explicitly configured availableModels if set; otherwise combines models auto-observed on your account with universal baseline models.",
-      "models": []
-    },
-    "antigravity-free": {
-      "description": "Google Antigravity Free / Starter Quota tier (Gemini Hydrogen variants).",
-      "models": [
-        "Gemini Hydrogen (Low)",
-        "Gemini Hydrogen (Medium)",
-        "Gemini Hydrogen (High)",
-        "Gemini Hydrogen (XHigh)"
-      ]
-    },
-    "antigravity-paid": {
-      "description": "Google Antigravity Paid (AI Pro, AI Ultra, Workspace Team, PAYG, Enterprise).",
+    "antigravity-default": {
+      "description": "Default out-of-the-box Antigravity dropdown (Hydrogen, Helium, Carbon, Neon, Orchestrator) plus any custom/BYOK or auto-learned models.",
       "models": [
         "Gemini Hydrogen (Low)",
         "Gemini Hydrogen (Medium)",
@@ -59,6 +46,39 @@
         "Orchestrator (Carbon)",
         "Orchestrator (Neon)"
       ]
+    },
+    "antigravity-free": {
+      "description": "Google Antigravity Free / Starter Quota tier (Gemini Hydrogen variants only).",
+      "models": [
+        "Gemini Hydrogen (Low)",
+        "Gemini Hydrogen (Medium)",
+        "Gemini Hydrogen (High)",
+        "Gemini Hydrogen (XHigh)"
+      ]
+    },
+    "antigravity-paid": {
+      "description": "Alias for the full Google Antigravity Paid dropdown (AI Pro, AI Ultra, Workspace Team, PAYG, Enterprise).",
+      "models": [
+        "Gemini Hydrogen (Low)",
+        "Gemini Hydrogen (Medium)",
+        "Gemini Hydrogen (High)",
+        "Gemini Helium (Low)",
+        "Gemini Helium (Medium)",
+        "Gemini Helium (High)",
+        "Gemini Carbon (Low)",
+        "Gemini Carbon (Medium)",
+        "Gemini Carbon (High)",
+        "Gemini Neon (Low)",
+        "Gemini Neon (Medium)",
+        "Gemini Neon (High)",
+        "Gemini Neon (XHigh)",
+        "Orchestrator (Carbon)",
+        "Orchestrator (Neon)"
+      ]
+    },
+    "auto": {
+      "description": "Pure discovery mode: only models passively observed in your sessions plus universal Gemini Hydrogen baseline.",
+      "models": []
     }
   },
   "families": [
@@ -279,6 +299,143 @@
       "dynamicRouter": false,
       "universalInAntigravity": false,
       "strengths": "General-purpose coding, API wiring, and explanations"
+    },
+    {
+      "id": "deepseek-reasoner",
+      "displayName": "DeepSeek Reasoner (R1)",
+      "vendor": "byok",
+      "patterns": [
+        "deepseek[-_\\s]*(?:r1|reasoner)"
+      ],
+      "baseTier": 3,
+      "baseCapability": 3.05,
+      "baseCost": 2.6,
+      "supportsThinkingLevels": false,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Deep chain-of-thought reasoning, math, and root-cause analysis"
+    },
+    {
+      "id": "deepseek-chat",
+      "displayName": "DeepSeek Chat (V3)",
+      "vendor": "byok",
+      "patterns": [
+        "\\bdeepseek\\b"
+      ],
+      "baseTier": 2,
+      "baseCapability": 2.35,
+      "baseCost": 1.6,
+      "supportsThinkingLevels": false,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Cost-efficient general coding and refactors"
+    },
+    {
+      "id": "qwen-reasoning",
+      "displayName": "Qwen Reasoning (QwQ)",
+      "vendor": "byok",
+      "patterns": [
+        "\\bqwq\\b"
+      ],
+      "baseTier": 3,
+      "baseCapability": 2.95,
+      "baseCost": 2.4,
+      "supportsThinkingLevels": false,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Multi-step reasoning and algorithmic problem solving"
+    },
+    {
+      "id": "qwen-coder",
+      "displayName": "Qwen Coder",
+      "vendor": "byok",
+      "patterns": [
+        "\\bqwen\\b"
+      ],
+      "baseTier": 2,
+      "baseCapability": 2.25,
+      "baseCost": 1.5,
+      "supportsThinkingLevels": false,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Balanced everyday coding and completions"
+    },
+    {
+      "id": "mistral-small",
+      "displayName": "Mistral Small / Ministral",
+      "vendor": "byok",
+      "patterns": [
+        "\\bministral\\b",
+        "mistral[-_\\s]*small"
+      ],
+      "baseTier": 1,
+      "baseCapability": 1.3,
+      "baseCost": 1.0,
+      "supportsThinkingLevels": false,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Fast, lightweight edits and quick lookups"
+    },
+    {
+      "id": "mistral-codestral",
+      "displayName": "Codestral / Mistral Large",
+      "vendor": "byok",
+      "patterns": [
+        "\\bcodestral\\b",
+        "\\bmistral\\b"
+      ],
+      "baseTier": 2,
+      "baseCapability": 2.3,
+      "baseCost": 1.8,
+      "supportsThinkingLevels": false,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Balanced coding, code generation, and refactoring"
+    },
+    {
+      "id": "llama-small",
+      "displayName": "Llama Small (1B–8B)",
+      "vendor": "byok",
+      "patterns": [
+        "llama[-_\\s]*[\\d.]*[-_\\s]*(?:1b|3b|7b|8b)\\b"
+      ],
+      "baseTier": 1,
+      "baseCapability": 1.2,
+      "baseCost": 0.9,
+      "supportsThinkingLevels": false,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Fast local/BYOK completions, formatting, and quick tasks"
+    },
+    {
+      "id": "llama-large",
+      "displayName": "Llama",
+      "vendor": "byok",
+      "patterns": [
+        "\\bllama\\b"
+      ],
+      "baseTier": 2,
+      "baseCapability": 2.25,
+      "baseCost": 1.6,
+      "supportsThinkingLevels": false,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "General coding and multi-step implementation"
+    },
+    {
+      "id": "grok",
+      "displayName": "Grok",
+      "vendor": "byok",
+      "patterns": [
+        "\\bgrok\\b"
+      ],
+      "baseTier": 2,
+      "baseCapability": 2.45,
+      "baseCost": 2.3,
+      "supportsThinkingLevels": true,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Balanced coding, debugging, and reasoning"
     }
   ]
 }

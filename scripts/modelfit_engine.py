@@ -35,8 +35,15 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "cooldownTurns": 3,
     "spiralEscalation": True,
     "maxTranscriptTurns": 12,
-    "planPreset": "auto",  # "auto" | "antigravity-free" | "antigravity-paid"
+    "planPreset": "antigravity-default",  # "antigravity-default" | "antigravity-free" | "antigravity-paid" | "auto"
     "availableModels": [],
+    "customModels": {},  # Optional BYOK map: {"My Custom LLM": {"tier": 1|2|3, "strengths": "..."}}
+}
+
+TIER_DEFAULTS: Dict[int, Tuple[float, float, str]] = {
+    1: (1.30, 1.05, "Fast responses, low cost, routine edits, and quick lookups"),
+    2: (2.35, 2.15, "Balanced daily coding, feature implementation, and tests"),
+    3: (3.10, 3.10, "Deep multi-file reasoning, architecture, and complex root-cause debugging"),
 }
 
 # Short conversational confirmations/continuations that should NEVER trigger a model nudge
@@ -202,14 +209,15 @@ def load_catalog(models_path: Path = MODELS_PATH) -> Dict[str, Any]:
 
 
 def load_config(
-    config_path: Path = CONFIG_PATH,
+    config_path: Optional[Path] = None,
     workspace_paths: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """Loads global plugin config and merges optional `<workspace>/.agents/modelfit.json` overrides."""
+    target_path = config_path if config_path is not None else CONFIG_PATH
     cfg = dict(DEFAULT_CONFIG)
-    if config_path.exists():
+    if target_path.exists():
         try:
-            loaded = json.loads(config_path.read_text(encoding="utf-8"))
+            loaded = json.loads(target_path.read_text(encoding="utf-8"))
             if isinstance(loaded, dict):
                 cfg.update(loaded)
         except Exception:
@@ -230,12 +238,13 @@ def load_config(
     return cfg
 
 
-def save_config(updates: Dict[str, Any], config_path: Path = CONFIG_PATH) -> Dict[str, Any]:
+def save_config(updates: Dict[str, Any], config_path: Optional[Path] = None) -> Dict[str, Any]:
     """Persists user configuration updates inside the plugin's own `config.json`."""
-    cfg = load_config(config_path=config_path)
+    target_path = config_path if config_path is not None else CONFIG_PATH
+    cfg = load_config(config_path=target_path)
     cfg.update(updates)
-    config_path.parent.mkdir(parents=True, exist_ok=True)
-    config_path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    target_path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
     return cfg
 
 
@@ -257,6 +266,7 @@ def record_learned_models(
     raw_names: List[str],
     catalog: Dict[str, Any],
     data_dir: Optional[Path] = None,
+    custom_models: Optional[Dict[str, Any]] = None,
 ) -> List[str]:
     """Normalizes and records observed concrete models without clobbering user config."""
     existing = load_learned_models(data_dir)
@@ -266,7 +276,7 @@ def record_learned_models(
     for raw in raw_names:
         if not raw or raw.strip().lower() in {"", "none", "auto", "inherit"}:
             continue
-        resolved = resolve_model(raw, catalog)
+        resolved = resolve_model(raw, catalog, custom_models=custom_models)
         if not resolved["known"]:
             continue
         canonical = resolved["displayName"]
@@ -288,8 +298,48 @@ def record_learned_models(
     return existing
 
 
-def resolve_model(raw_model_name: Optional[str], catalog: Dict[str, Any]) -> Dict[str, Any]:
-    """Resolves a raw model slug or display name into tier, capability, cost, and thinking level."""
+def _build_custom_resolution(
+    raw: str,
+    display_name: str,
+    tier: int,
+    strengths: str = "",
+) -> Dict[str, Any]:
+    clamped_tier = max(1, min(3, int(tier)))
+    default_cap, default_cost, default_strengths = TIER_DEFAULTS[clamped_tier]
+    slug = re.sub(r"[^a-z0-9]+", "-", display_name.lower()).strip("-") or "custom-model"
+    return {
+        "rawName": raw,
+        "familyId": f"custom-{slug}",
+        "familyName": display_name,
+        "displayName": display_name,
+        "vendor": "byok",
+        "thinkingLevel": None,
+        "baseTier": clamped_tier,
+        "capability": default_cap,
+        "cost": default_cost,
+        "dynamicRouter": False,
+        "universalInAntigravity": False,
+        "strengths": strengths.strip() or default_strengths,
+        "known": True,
+    }
+
+
+def _infer_heuristic_tier(name: str) -> int:
+    lower = name.lower()
+    if re.search(r"\b(?:mini|lite|small|fast|nano|flash|haiku|1b|3b|7b|8b)\b", lower):
+        return 1
+    if re.search(r"\b(?:reason\w*|think\w*|r1|opus|ultra|pro[-_\s]*max|xhigh|405b|deep)\b", lower):
+        return 3
+    return 2
+
+
+def resolve_model(
+    raw_model_name: Optional[str],
+    catalog: Dict[str, Any],
+    custom_models: Optional[Dict[str, Any]] = None,
+    allow_heuristic_fallback: bool = False,
+) -> Dict[str, Any]:
+    """Resolves a raw model slug, UI label, or BYOK/custom LLM name into tier, capability, and cost."""
     raw = (raw_model_name or "").strip()
     if not raw:
         return {
@@ -308,6 +358,32 @@ def resolve_model(raw_model_name: Optional[str], catalog: Dict[str, Any]) -> Dic
             "known": False,
         }
 
+    # 1. Support inline "Model Name:1|2|3" notation (e.g. from CLI or BYOK setup)
+    inline_match = re.match(r"^(.+?):([123])$", raw)
+    if inline_match:
+        clean_name = inline_match.group(1).strip()
+        inline_tier = int(inline_match.group(2))
+        return _build_custom_resolution(raw, clean_name, inline_tier)
+
+    # 2. Check user-registered customModels / BYOK overrides in config.json
+    if isinstance(custom_models, dict) and custom_models:
+        raw_lower = raw.lower()
+        for cname, cmeta in custom_models.items():
+            cname_clean = str(cname).strip()
+            if not cname_clean:
+                continue
+            if raw_lower == cname_clean.lower() or cname_clean.lower() in raw_lower:
+                if isinstance(cmeta, dict):
+                    ctier = int(cmeta.get("tier", 2))
+                    cstrengths = str(cmeta.get("strengths", ""))
+                elif isinstance(cmeta, int):
+                    ctier = cmeta
+                    cstrengths = ""
+                else:
+                    ctier = 2
+                    cstrengths = ""
+                return _build_custom_resolution(raw, cname_clean, ctier, cstrengths)
+
     matched_family: Optional[Dict[str, Any]] = None
     for fam in catalog.get("families", []):
         for pat in fam.get("patterns", []):
@@ -318,6 +394,9 @@ def resolve_model(raw_model_name: Optional[str], catalog: Dict[str, Any]) -> Dic
             break
 
     if matched_family is None:
+        if allow_heuristic_fallback:
+            inferred_tier = _infer_heuristic_tier(raw)
+            return _build_custom_resolution(raw, raw, inferred_tier)
         return {
             "rawName": raw,
             "familyId": "unknown",
@@ -710,41 +789,64 @@ def build_candidate_pool(
     """Builds the list of models currently available to the user for comparison.
 
     Priority:
-    1. Explicit `availableModels` in config.json (set via /modelfit-setup or --set-models).
-    2. Named `planPreset` (e.g., `antigravity-free` or `antigravity-paid`).
-    3. `auto`: combines passively observed `learned_models` on this account with universal
-       Antigravity baseline models (`Gemini Hydrogen`) when running in Antigravity.
+    1. Explicit `availableModels` in config.json (set during install.sh or /modelfit-setup)
+       plus any user-registered `customModels`.
+    2. Named `planPreset` (default: `antigravity-default`, or `antigravity-free`, `antigravity-paid`)
+       plus any user-registered `customModels` (BYOK) and `learned_models` (except `antigravity-free`,
+       which stays strictly restricted unless custom BYOK models were explicitly added).
+    3. `auto`: combines passively observed `learned_models` + `customModels` + universal
+       Antigravity baseline (`Gemini Hydrogen`).
     """
     explicit = [str(m).strip() for m in (config.get("availableModels") or []) if str(m).strip()]
-    preset_name = str(config.get("planPreset", "auto") or "auto").strip()
+    custom_models = config.get("customModels") if isinstance(config.get("customModels"), dict) else {}
+    preset_name = str(config.get("planPreset", "antigravity-default") or "antigravity-default").strip()
     presets = catalog.get("planPresets", {})
 
-    raw_pool: List[str] = []
-    pool_source = "auto-learned"
+    raw_pool: List[Tuple[str, bool]] = []  # (model_str, allow_heuristic_fallback)
+    pool_source = "preset:antigravity-default"
 
     if explicit:
-        raw_pool.extend(explicit)
+        for m in explicit:
+            raw_pool.append((m, True))
+        for cm in custom_models.keys():
+            raw_pool.append((str(cm), True))
         pool_source = "configured"
     elif preset_name != "auto" and isinstance(presets.get(preset_name), dict):
         preset_models = presets[preset_name].get("models") or []
-        raw_pool.extend(str(m) for m in preset_models if str(m).strip())
+        for m in preset_models:
+            if str(m).strip():
+                raw_pool.append((str(m).strip(), False))
+        # Always include any BYOK / custom models the user explicitly registered
+        for cm in custom_models.keys():
+            raw_pool.append((str(cm), True))
+        # For default/paid presets, also merge any extra BYOK models passively observed in sessions
+        if preset_name != "antigravity-free":
+            for lm in learned_models:
+                raw_pool.append((lm, False))
         pool_source = f"preset:{preset_name}"
     else:
-        raw_pool.extend(learned_models)
-        # In Antigravity, Gemini Hydrogen is available on all plans (Free, Pro, Ultra, Workspace, PAYG)
-        if active_model.get("vendor") in {"antigravity", "unknown"}:
+        for lm in learned_models:
+            raw_pool.append((lm, False))
+        for cm in custom_models.keys():
+            raw_pool.append((str(cm), True))
+        if active_model.get("vendor") in {"antigravity", "byok", "unknown"}:
             for baseline in ("Gemini Hydrogen (Low)", "Gemini Hydrogen (Medium)", "Gemini Hydrogen (High)"):
-                raw_pool.append(baseline)
+                raw_pool.append((baseline, False))
         pool_source = "auto-learned"
 
     # Always ensure the currently selected model itself is represented in the pool
     if active_model.get("known") and active_model.get("displayName"):
-        raw_pool.append(active_model["displayName"])
+        raw_pool.append((active_model["displayName"], True))
 
     resolved_pool: List[Dict[str, Any]] = []
     seen_names = set()
-    for item in raw_pool:
-        res = resolve_model(item, catalog)
+    for item, allow_fallback in raw_pool:
+        res = resolve_model(
+            item,
+            catalog,
+            custom_models=custom_models,
+            allow_heuristic_fallback=allow_fallback,
+        )
         if not res["known"]:
             continue
         key = res["displayName"].lower()
@@ -1200,13 +1302,21 @@ def run_hook_from_stdin() -> int:
     if not raw_model_name:
         raw_model_name = trajectory.get("latest_model", "")
 
-    active_model = resolve_model(raw_model_name, catalog)
+    custom_models = config.get("customModels") if isinstance(config.get("customModels"), dict) else {}
+    explicit_list = [str(m).lower() for m in (config.get("availableModels") or [])]
+    in_explicit_pool = raw_model_name.lower() in explicit_list
+    active_model = resolve_model(
+        raw_model_name,
+        catalog,
+        custom_models=custom_models,
+        allow_heuristic_fallback=in_explicit_pool,
+    )
 
     # Passively record observed models from this session for auto-discovery
     to_learn = list(trajectory.get("observed_models", []))
     if raw_model_name:
         to_learn.append(raw_model_name)
-    learned_models = record_learned_models(to_learn, catalog)
+    learned_models = record_learned_models(to_learn, catalog, custom_models=custom_models)
 
     bypass, _ = should_bypass_hook(hook_input, prompt_text, config, trajectory, active_model)
     if bypass:
@@ -1293,6 +1403,32 @@ def parse_models_csv(raw_csv: str) -> List[str]:
     return dedup
 
 
+def parse_custom_models_spec(raw_spec: str, catalog: Dict[str, Any]) -> Tuple[Dict[str, Dict[str, Any]], List[str]]:
+    """Parses comma-separated 'Model Name' or 'Model Name:Tier' entries into customModels metadata."""
+    entries = parse_models_csv(raw_spec)
+    parsed_custom: Dict[str, Dict[str, Any]] = {}
+    clean_names: List[str] = []
+
+    for entry in entries:
+        m = re.match(r"^(.+?):([123])$", entry)
+        if m:
+            cname = m.group(1).strip()
+            ctier = int(m.group(2))
+            parsed_custom[cname] = {"tier": ctier}
+            clean_names.append(cname)
+        else:
+            cname = entry.strip()
+            res = resolve_model(cname, catalog)
+            if res["known"]:
+                # Already recognized in catalog; still track clean name for availableModels if needed
+                clean_names.append(cname)
+            else:
+                # Unrecognized BYOK model without explicit :tier -> infer heuristic tier & register
+                parsed_custom[cname] = {"tier": _infer_heuristic_tier(cname)}
+                clean_names.append(cname)
+    return parsed_custom, clean_names
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="ModelFit — Zero-Cost LLM Fit & Quota Advisor")
     parser.add_argument("--analyze", type=str, help="Analyze prompt complexity and model fit")
@@ -1312,18 +1448,28 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
     parser.add_argument(
         "--set-preset",
-        choices=["auto", "antigravity-free", "antigravity-paid"],
+        choices=["antigravity-default", "antigravity-free", "antigravity-paid", "auto"],
         help="Select a dropdown plan preset",
     )
     parser.add_argument(
         "--set-models",
         type=str,
-        help="Comma-separated list of exact models available in your dropdown",
+        help="Comma-separated list of exact models available in your dropdown (supports 'Model:1|2|3' for custom BYOK)",
+    )
+    parser.add_argument(
+        "--add-custom-model",
+        type=str,
+        help="Comma-separated BYOK / custom LLM(s) to add, e.g. 'DeepSeek-R1:3, My-Fast-Coder:1'",
+    )
+    parser.add_argument(
+        "--clear-custom-models",
+        action="store_true",
+        help="Clear custom BYOK model tier overrides",
     )
     parser.add_argument(
         "--clear-models",
         action="store_true",
-        help="Clear custom availableModels list and fall back to planPreset / auto-learned models",
+        help="Clear custom availableModels list and fall back to planPreset",
     )
     parser.add_argument("--list-catalog", action="store_true", help="Print model families and plan presets")
     parser.add_argument("--status", action="store_true", help="Print current ModelFit config and learned models")
@@ -1361,9 +1507,21 @@ def main(argv: Optional[List[str]] = None) -> int:
         or args.set_sensitivity
         or args.set_preset
         or args.set_models is not None
+        or args.add_custom_model is not None
+        or args.clear_custom_models
         or args.clear_models
     ):
+        current_cfg = load_config()
+        catalog = load_catalog()
         updates: Dict[str, Any] = {}
+        custom_map: Dict[str, Any] = (
+            dict(current_cfg.get("customModels", {}))
+            if isinstance(current_cfg.get("customModels"), dict)
+            else {}
+        )
+        if args.clear_custom_models:
+            custom_map = {}
+
         if args.set_mode:
             updates["mode"] = args.set_mode
         if args.set_directions:
@@ -1375,7 +1533,30 @@ def main(argv: Optional[List[str]] = None) -> int:
         if args.clear_models:
             updates["availableModels"] = []
         elif args.set_models is not None:
-            updates["availableModels"] = parse_models_csv(args.set_models)
+            parsed_custom, clean_list = parse_custom_models_spec(args.set_models, catalog)
+            custom_map.update(parsed_custom)
+            updates["availableModels"] = clean_list
+
+        if args.add_custom_model is not None:
+            parsed_custom, clean_added = parse_custom_models_spec(args.add_custom_model, catalog)
+            for cname in clean_added:
+                if cname not in parsed_custom:
+                    res = resolve_model(cname, catalog)
+                    parsed_custom[cname] = {"tier": res["baseTier"]}
+            custom_map.update(parsed_custom)
+            # If user maintains an explicit availableModels list, append the newly added BYOK models there too
+            active_explicit = list(
+                updates.get("availableModels", current_cfg.get("availableModels") or [])
+            )
+            if active_explicit:
+                seen_lower = {str(x).lower() for x in active_explicit}
+                for cname in clean_added:
+                    if cname.lower() not in seen_lower:
+                        active_explicit.append(cname)
+                        seen_lower.add(cname.lower())
+                updates["availableModels"] = active_explicit
+
+        updates["customModels"] = custom_map
         cfg = save_config(updates)
         print(json.dumps({"status": "updated", "config": cfg, "learnedModels": load_learned_models()}, indent=2))
         return 0
@@ -1384,7 +1565,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         cfg = load_config()
         catalog = load_catalog()
         learned = load_learned_models()
-        dummy_active = resolve_model("Gemini Hydrogen (Medium)", catalog)
+        custom_models = cfg.get("customModels") if isinstance(cfg.get("customModels"), dict) else {}
+        dummy_active = resolve_model("Gemini Hydrogen (Medium)", catalog, custom_models=custom_models)
         pool, source = build_candidate_pool(cfg, catalog, learned, dummy_active)
         print(
             json.dumps(
@@ -1403,18 +1585,28 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.analyze is not None or args.html_widget:
         cfg = load_config()
         catalog = load_catalog()
+        custom_models = cfg.get("customModels") if isinstance(cfg.get("customModels"), dict) else {}
         trajectory = parse_transcript(
             args.transcript or None,
             max_turns=int(cfg.get("maxTranscriptTurns", 12)),
         )
-        learned = record_learned_models(trajectory.get("observed_models", []), catalog)
+        learned = record_learned_models(
+            trajectory.get("observed_models", []),
+            catalog,
+            custom_models=custom_models,
+        )
 
         draft = args.analyze if args.analyze else trajectory.get("latest_user_prompt", "")
         if not draft:
             draft = "Check which model best fits this conversation"
 
         raw_model = args.model or trajectory.get("latest_model", "") or "Gemini Carbon (Medium)"
-        active_model = resolve_model(raw_model, catalog)
+        active_model = resolve_model(
+            raw_model,
+            catalog,
+            custom_models=custom_models,
+            allow_heuristic_fallback=True,
+        )
         demand = classify_task_demand(
             draft,
             trajectory,
