@@ -698,7 +698,7 @@ def classify_task_demand(
     unique_files = {f.lower() for f in file_mentions}
     if len(unique_files) >= 3:
         score += 16
-        signals.append(f"multi-file scope ({len(unique_files)} files referenced)")
+        signals.append(f"coordinate changes across {len(unique_files)} files")
     elif len(unique_files) == 2:
         score += 7
 
@@ -710,17 +710,17 @@ def classify_task_demand(
     )
     if has_stack_trace:
         score += 16
-        signals.append("stack trace / crash dump")
+        signals.append("diagnose a stack trace or crash dump")
 
     code_fence_count = text.count("```") // 2
     if code_fence_count >= 2 or (code_fence_count == 1 and len(text.splitlines()) >= 18):
         score += 10
-        signals.append("embedded multi-line code/logs")
+        signals.append("analyze multi-line code or logs")
 
     numbered_items = len(re.findall(r"(?:^|\n)\s*(?:\d+[.)]|[-*])\s+\S+", text))
     if numbered_items >= 4:
         score += 12
-        signals.append(f"multi-constraint checklist ({numbered_items} items)")
+        signals.append(f"work through a {numbered_items}-part requirement checklist")
 
     if word_count <= 9 and deep_hits == 0 and std_hits == 0 and not has_stack_trace:
         score -= 16
@@ -968,11 +968,7 @@ def recommend_model(
         downgrade_cost_saving = 1.15
         allow_midthread_downgrade = False
 
-    primary_intent = demand.get("signals", ["complete this task"])[0]
-    extra_signals = demand.get("signals", [])[1:2]
-    intent_phrase = (
-        f"{primary_intent} ({extra_signals[0]})" if extra_signals else primary_intent
-    )
+    intent_phrase = demand.get("signals", ["complete this task"])[0]
     signals_summary = ", ".join(demand.get("signals", [])[:2])
 
     # --- 1. Check Step-Up (Upgrade) ---
