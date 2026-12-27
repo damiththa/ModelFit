@@ -85,32 +85,32 @@ LIGHT_TASK_PATTERNS: List[Tuple[str, int, str]] = [
     (
         r"\b(?:write|draft|generate|suggest)\s+(?:a\s+|the\s+)?(?:git\s+)?(?:commit\s+message|pr\s+title|changelog\s+entry)\b",
         -24,
-        "commit/changelog text generation",
+        "draft a commit message or PR summary",
     ),
     (
         r"\b(?:fix|correct)\s+(?:a\s+|the\s+|this\s+)?(?:typo|typos|spelling|grammar|indentation|whitespace)\b",
         -26,
-        "typo/formatting fix",
+        "fix a quick typo or formatting issue",
     ),
     (
         r"\b(?:rename|reformat|prettify|format|indent|sort)\s+(?:this|the|these|all)?\b",
         -18,
-        "mechanical rename/format task",
+        "do a quick rename or format cleanup",
     ),
     (
         r"\b(?:add|write|update)\s+(?:a\s+|the\s+)?(?:docstring|docstrings|jsdoc|comment|comments|type\s+hint|type\s+annotations?)\b",
         -16,
-        "docstring/comment annotation",
+        "add docstrings, comments, or type hints",
     ),
     (
         r"\b(?:convert|translate)\s+(?:this\s+)?(?:json|yaml|yml|csv|toml|xml|curl)\s+(?:to|into)\b",
         -20,
-        "data format conversion",
+        "convert between data formats",
     ),
     (
         r"^(?:what\s+(?:is|does|command)|how\s+do\s+i|show\s+me\s+the\s+command|give\s+me\s+a\s+regex)\b",
         -15,
-        "quick syntax/command lookup",
+        "look up a quick command or syntax question",
     ),
 ]
 
@@ -119,22 +119,22 @@ STANDARD_CODING_PATTERNS: List[Tuple[str, int, str]] = [
     (
         r"\b(?:implement|build|create|add|wire|integrate|expose)\s+(?:a\s+|an\s+|the\s+|new\s+)?(?:endpoint|route|handler|component|hook|service|cli|command|script|middleware|feature|function|class|module)\b",
         14,
-        "feature/component implementation",
+        "implement a feature or component",
     ),
     (
         r"\b(?:write|add|update|fix)\s+(?:unit\s+|integration\s+|e2e\s+)?tests?\b",
         12,
-        "test authoring/verification",
+        "write or update tests",
     ),
     (
         r"\b(?:refactor|extract|decouple|modularize|clean\s+up)\b",
         12,
-        "code refactoring",
+        "refactor existing code",
     ),
     (
         r"\b(?:bug|error|exception|traceback|failing|broken|crash)\b",
         10,
-        "bug investigation",
+        "investigate a bug or error",
     ),
 ]
 
@@ -143,32 +143,32 @@ DEEP_REASONING_PATTERNS: List[Tuple[str, int, str]] = [
     (
         r"\b(?:architect(?:ure|ural)?|system\s+design|design\s+doc|rfc|trade-?offs?|feasibility|scalab(?:le|ility)|distributed|microservice|consensus|event-?driven|state\s+machine)\b",
         26,
-        "system architecture / trade-off analysis",
+        "design system architecture or evaluate trade-offs",
     ),
     (
         r"\b(?:race\s+condition|deadlock|livelock|concurrency|thread-?safe|atomic|mutex|lock-?free|async\s+bug|event\s+loop\s+block|flaky|intermittent|heisenbug)\b",
         30,
-        "concurrency / non-deterministic debugging",
+        "debug a concurrency or race-condition issue",
     ),
     (
         r"\b(?:memory\s+leak|bottleneck|profil(?:e|ing)|time\s+complexity|o\(n\^?\d*\)|latency\s+spike|throughput|zero-?copy|cache\s+invalidation)\b",
         24,
-        "performance / algorithmic optimization",
+        "solve a performance or algorithmic bottleneck",
     ),
     (
         r"\b(?:security\s+audit|threat\s+model|vulnerabilit(?:y|ies)|auth(?:entication|orization)\s+bypass|injection|xss|csrf|ssrf|privilege\s+escalation|cryptograph\w*)\b",
         28,
-        "security / vulnerability analysis",
+        "run a security or vulnerability analysis",
     ),
     (
         r"\b(?:migration\s+plan|zero-?downtime|backwards?-?compatible|breaking\s+changes?|cross-?cutting|end-?to-?end\s+redesign|multi-?repo|monorepo)\b",
         24,
-        "complex migration / cross-cutting scope",
+        "plan a complex multi-file migration",
     ),
     (
         r"\b(?:root\s+cause|deep\s+dive|prove|formal(?:ly)?|invariant|edge\s+cases?)\b",
         16,
-        "deep root-cause / invariant reasoning",
+        "do deep root-cause or edge-case analysis",
     ),
 ]
 
@@ -725,13 +725,13 @@ def classify_task_demand(
     if word_count <= 9 and deep_hits == 0 and std_hits == 0 and not has_stack_trace:
         score -= 16
         if not signals:
-            signals.append("short single-step request")
+            signals.append("run a quick single-step request")
     elif word_count <= 16 and deep_hits == 0 and std_hits == 0 and light_hits == 0 and "?" in text:
         score -= 12
-        signals.append("concise Q&A lookup")
+        signals.append("answer a quick lookup question")
     elif word_count >= 85:
         score += 12
-        signals.append("detailed multi-requirement specification")
+        signals.append("work through a detailed multi-requirement spec")
     elif word_count >= 45 and deep_hits > 0:
         score += 8
 
@@ -744,7 +744,8 @@ def classify_task_demand(
 
     if is_failure_spiral:
         score = max(score + 28, 76)
-        signals.insert(0, f"debugging loop ({consecutive_errors} recent error(s) / unresolved retry)")
+        err_note = f"{consecutive_errors} recent error(s)" if consecutive_errors >= 1 else "unresolved retry"
+        signals.insert(0, f"break out of a repeated debugging loop ({err_note})")
 
     score = max(5, min(98, score))
 
@@ -967,6 +968,11 @@ def recommend_model(
         downgrade_cost_saving = 1.15
         allow_midthread_downgrade = False
 
+    primary_intent = demand.get("signals", ["complete this task"])[0]
+    extra_signals = demand.get("signals", [])[1:2]
+    intent_phrase = (
+        f"{primary_intent} ({extra_signals[0]})" if extra_signals else primary_intent
+    )
     signals_summary = ", ".join(demand.get("signals", [])[:2])
 
     # --- 1. Check Step-Up (Upgrade) ---
@@ -994,17 +1000,19 @@ def recommend_model(
 
             alt_router = router_candidates[0]["displayName"] if (router_candidates and rec_tier == 3) else None
             alt_text = f" (or **{alt_router}**)" if alt_router else ""
+            why_better = best["strengths"].lower() or "deeper reasoning"
             reason = (
-                f"Detected **{signals_summary}**. **{best['displayName']}**{alt_text} is better suited for "
-                f"{best['strengths'].lower() or 'higher-complexity reasoning'}."
+                f"It seems like you're trying to **{intent_phrase}** (currently on **{active_model['displayName']}**). "
+                f"For tasks like that, **{best['displayName']}**{alt_text} is a better choice — optimized for {why_better}."
             )
             markdown = (
-                f"💡 **ModelFit Tip:** You're using **{active_model['displayName']}** on a "
-                f"{demand['tierLabel'].split('—')[-1].strip().lower()} prompt (*{signals_summary}*). "
-                f"If this turn struggles, consider **{best['displayName']}**{alt_text} next."
+                f"💡 **ModelFit Tip:** Seems like you're trying to **{intent_phrase}** "
+                f"(currently on **{active_model['displayName']}**). "
+                f"For tasks like that, **{best['displayName']}**{alt_text} is a better choice — "
+                f"built for {why_better}."
             )
             if include_setup_hint and pool_source == "auto-learned":
-                markdown += " *(Run `/modelfit-setup` anytime to lock in your exact dropdown models.)*"
+                markdown += " *(Run `/modelfit-setup` anytime to customize your dropdown models.)*"
 
             return {
                 "shouldNudge": True,
@@ -1019,12 +1027,13 @@ def recommend_model(
         # Only if pool is auto-learned (user hasn't locked their dropdown yet) and we hit Tier 3 on Tier 1
         if pool_source == "auto-learned" and active_model["baseTier"] == 1 and rec_tier == 3:
             reason = (
-                f"Detected **{signals_summary}** while on **{active_model['displayName']}**. "
-                "If your plan includes **Gemini Neon**, **Gemini Carbon**, or **Orchestrator**, stepping up may save debugging cycles."
+                f"It seems like you're trying to **{intent_phrase}** (currently on **{active_model['displayName']}**). "
+                "For deep-reasoning tasks like that, **Gemini Neon** or **Orchestrator** (if in your dropdown) is a better choice."
             )
             markdown = (
-                f"💡 **ModelFit Tip:** You're using **{active_model['displayName']}** for a deep-reasoning task "
-                f"(*{signals_summary}*). If available in your dropdown, **Gemini Neon** or **Orchestrator** may resolve this faster. "
+                f"💡 **ModelFit Tip:** Seems like you're trying to **{intent_phrase}** "
+                f"(currently on **{active_model['displayName']}**). "
+                "For tasks like that, **Gemini Neon** or **Orchestrator** (if available in your dropdown) is a better choice. "
                 "*(Use `/modelfit-setup` once to set your exact dropdown list.)*"
             )
             return {
@@ -1071,12 +1080,14 @@ def recommend_model(
             lighter.sort(key=lambda m: (abs(float(m["capability"]) - 1.3), float(m["cost"])))
             best = lighter[0]
             reason = (
-                f"Detected **{signals_summary}** while on frontier model **{active_model['displayName']}**. "
-                f"**{best['displayName']}** handles lightweight tasks faster and conserves quota."
+                f"It seems like you're trying to **{intent_phrase}** (currently on **{active_model['displayName']}**). "
+                f"For lightweight prompts like that, **{best['displayName']}** is a better choice — faster response and saves frontier quota."
             )
             markdown = (
-                f"💡 **ModelFit Tip:** You're on **{active_model['displayName']}** for a lightweight request "
-                f"(*{signals_summary}*). **{best['displayName']}** can handle tasks like this faster while saving frontier quota."
+                f"💡 **ModelFit Tip:** Seems like you're trying to **{intent_phrase}** "
+                f"(currently on **{active_model['displayName']}**). "
+                f"For lightweight tasks like that, **{best['displayName']}** is a better choice — "
+                "it responds faster and saves your frontier quota."
             )
             if include_setup_hint and pool_source == "auto-learned":
                 markdown += " *(Run `/modelfit-setup` anytime to customize your dropdown list.)*"
