@@ -1,26 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
   <defs>
-    <linearGradient id="mfArc" x1="40" y1="184" x2="216" y2="72" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38BDF8" />
-      <stop offset="50%" stop-color="#34D399" />
-      <stop offset="100%" stop-color="#A78BFA" />
+    <linearGradient id="lensGrad" x1="72" y1="72" x2="184" y2="184" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.20" />
+      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#C084FC" stop-opacity="0.20" />
     </linearGradient>
-    <linearGradient id="mfBg" x1="32" y1="32" x2="224" y2="224" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1E293B" />
-      <stop offset="100%" stop-color="#0F172A" />
+    <linearGradient id="lensStroke" x1="72" y1="72" x2="184" y2="184" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#818CF8" />
+      <stop offset="100%" stop-color="#C084FC" />
+    </linearGradient>
+    <linearGradient id="coreGrad" x1="100" y1="100" x2="156" y2="156" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#06B6D4" stop-opacity="0.26" />
     </linearGradient>
   </defs>
-  <!-- 32px (>12.5%) outer safe margin baked in -->
-  <rect x="32" y="32" width="192" height="192" rx="44" fill="url(#mfBg)" stroke="#475569" stroke-width="6" />
-  <!-- Precision gauge track -->
-  <path d="M 70 166 A 64 64 0 1 1 186 166" stroke="#334155" stroke-width="14" stroke-linecap="round" />
-  <!-- Active optimal-fit spectrum arc -->
-  <path d="M 70 166 A 64 64 0 0 1 180 106" stroke="url(#mfArc)" stroke-width="14" stroke-linecap="round" />
-  <!-- Tier tick marks -->
-  <circle cx="70" cy="166" r="5" fill="#38BDF8" />
-  <circle cx="128" cy="76" r="5" fill="#34D399" />
-  <circle cx="186" cy="166" r="5" fill="#A78BFA" />
-  <!-- Gauge needle pointing to optimal fit -->
-  <line x1="128" y1="154" x2="156" y2="98" stroke="#F8FAFC" stroke-width="8" stroke-linecap="round" />
-  <circle cx="128" cy="154" r="12" fill="#34D399" stroke="#F8FAFC" stroke-width="5" />
+
+  <!-- 3 symmetrical 100-degree capability arcs (R=82, 20-degree gaps, >15% outer safe margin) -->
+  <!-- Tier 1: Fast / Lightweight (Cyan) -->
+  <path d="M 50.95 156.05 A 82 82 0 0 1 113.76 47.25" stroke="#38BDF8" stroke-width="12" stroke-linecap="round" />
+  <!-- Tier 3: Frontier / Deep Reasoning (Violet) -->
+  <path d="M 142.24 47.25 A 82 82 0 0 1 205.05 156.05" stroke="#C084FC" stroke-width="12" stroke-linecap="round" />
+  <!-- Tier 2: Optimal Balanced Fit (Emerald) -->
+  <path d="M 190.82 180.71 A 82 82 0 0 1 65.18 180.71" stroke="#10B981" stroke-width="12" stroke-linecap="round" />
+
+  <!-- Inner translucent glass aperture lens -->
+  <circle cx="128" cy="128" r="56" fill="url(#lensGrad)" stroke="url(#lensStroke)" stroke-width="5" />
+
+  <!-- Cardinal reticle calibration ticks -->
+  <line x1="128" y1="62" x2="128" y2="80" stroke="#38BDF8" stroke-width="5" stroke-linecap="round" />
+  <line x1="194" y1="128" x2="176" y2="128" stroke="#C084FC" stroke-width="5" stroke-linecap="round" />
+  <line x1="128" y1="194" x2="128" y2="176" stroke="#10B981" stroke-width="5" stroke-linecap="round" />
+  <line x1="62" y1="128" x2="80" y2="128" stroke="#38BDF8" stroke-width="5" stroke-linecap="round" />
+
+  <!-- Center locked-fit emerald diamond core -->
+  <polygon points="128,100 156,128 128,156 100,128" fill="url(#coreGrad)" stroke="#10B981" stroke-width="6" stroke-linejoin="round" />
+  <circle cx="128" cy="128" r="7" fill="#34D399" />
 </svg>
