@@ -59,7 +59,8 @@ flowchart TB
 ## 🚀 Installation (Google Antigravity)
 
 ```bash
-cd /Users/madushan/GitStuff/ModelFit
+git clone https://github.com/damiththa/ModelFit.git
+cd ModelFit
 
 # Verify Python 3.9+ and stdlib pre-flight checks
 ./install.sh --check
