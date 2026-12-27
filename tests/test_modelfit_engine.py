@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""Unit and integration tests for ModelFit (`scripts/modelfit_engine.py`)."""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+
+import modelfit_engine as mf  # noqa: E402
+
+
+class TestModelFitEngine(unittest.TestCase):
+    def setUp(self) -> None:
+        self.catalog = mf.load_catalog()
+
+    def test_doctor_bundle_integrity(self) -> None:
+        report = mf.check_environment()
+        self.assertEqual(report["status"], "healthy", msg=json.dumps(report, indent=2))
+        self.assertTrue(report["pythonRequirementMet"])
+
+    def test_resolve_antigravity_and_cross_platform_models(self) -> None:
+        neon_slug = mf.resolve_model("gemini-4-neon-high", self.catalog)
+        self.assertTrue(neon_slug["known"])
+        self.assertEqual(neon_slug["familyId"], "gemini-neon")
+        self.assertEqual(neon_slug["thinkingLevel"], "high")
+        self.assertEqual(neon_slug["displayName"], "Gemini Neon (High)")
+        self.assertEqual(neon_slug["baseTier"], 3)
+
+        neon_xhigh = mf.resolve_model("Gemini Neon (XHigh)", self.catalog)
+        self.assertEqual(neon_xhigh["thinkingLevel"], "xhigh")
+        self.assertGreater(neon_xhigh["capability"], neon_slug["capability"])
+
+        carbon = mf.resolve_model("Gemini Carbon (High)", self.catalog)
+        self.assertEqual(carbon["familyId"], "gemini-carbon")
+        self.assertEqual(carbon["baseTier"], 2)
+
+        hydrogen = mf.resolve_model("gemini-4-hydrogen-low", self.catalog)
+        self.assertEqual(hydrogen["familyId"], "gemini-hydrogen")
+        self.assertEqual(hydrogen["baseTier"], 1)
+        self.assertTrue(hydrogen["universalInAntigravity"])
+
+        orch = mf.resolve_model("Orchestrator (Neon)", self.catalog)
+        self.assertTrue(orch["dynamicRouter"])
+        self.assertEqual(orch["displayName"], "Orchestrator (Neon)")
+
+        auto_m = mf.resolve_model("auto", self.catalog)
+        self.assertTrue(auto_m["dynamicRouter"])
+
+        flash_lite = mf.resolve_model("gemini-2.5-flash-lite", self.catalog)
+        self.assertEqual(flash_lite["familyId"], "gemini-flash-lite")
+
+        flash = mf.resolve_model("gemini-2.5-flash", self.catalog)
+        self.assertEqual(flash["familyId"], "gemini-flash")
+
+        unknown = mf.resolve_model("custom-private-finetune-v9", self.catalog)
+        self.assertFalse(unknown["known"])
+
+    def test_task_demand_tiers(self) -> None:
+        empty_traj = mf.parse_transcript(None)
+
+        t1 = mf.classify_task_demand("Write a git commit message for fixing the README typo", empty_traj)
+        self.assertEqual(t1["recommendedTier"], 1)
+        self.assertLess(t1["demandScore"], 35)
+
+        t2 = mf.classify_task_demand(
+            "Implement a new POST /api/webhooks handler in server.py and write unit tests for signature validation",
+            empty_traj,
+        )
+        self.assertEqual(t2["recommendedTier"], 2)
+
+        t3 = mf.classify_task_demand(
+            "Design a distributed lock-free state machine architecture across worker.py, queue.py, and coordinator.py "
+            "and debug the intermittent race condition deadlock under high concurrency",
+            empty_traj,
+        )
+        self.assertEqual(t3["recommendedTier"], 3)
+        self.assertGreaterEqual(t3["demandScore"], 68)
+
+    def test_transcript_failure_spiral_and_settings_extraction(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp) / "transcript.jsonl"
+            steps = [
+                {
+                    "step_index": 0,
+                    "type": "USER_INPUT",
+                    "content": (
+                        "<USER_REQUEST>\nFix the auth test\n</USER_REQUEST>\n"
+                        "<USER_SETTINGS_CHANGE>\n"
+                        "The user changed setting `Model Selection` from Gemini Neon (High) to Gemini Hydrogen (Low).\n"
+                        "</USER_SETTINGS_CHANGE>"
+                    ),
+                },
+                {
+                    "step_index": 1,
+                    "type": "PLANNER_RESPONSE",
+                    "model": "gemini-4-hydrogen-low",
+                    "tool_calls": [{"name": "run_command", "args": {"CommandLine": '"pytest"'}}],
+                },
+                {
+                    "step_index": 2,
+                    "type": "GENERIC",
+                    "status": "DONE",
+                    "exit_code": 1,
+                    "content": "Command exited with code 1.\nAssertionError: token mismatch",
+                },
+                {
+                    "step_index": 3,
+                    "type": "GENERIC",
+                    "status": "DONE",
+                    "exit_code": 1,
+                    "content": "Command exited with code 1.\nAssertionError: still failing",
+                },
+                {
+                    "step_index": 4,
+                    "type": "USER_INPUT",
+                    "content": "<USER_REQUEST>\nIt is still broken with the same error\n</USER_REQUEST>",
+                },
+            ]
+            tpath.write_text("\n".join(json.dumps(s) for s in steps) + "\n", encoding="utf-8")
+
+            traj = mf.parse_transcript(str(tpath))
+            self.assertEqual(traj["consecutive_errors"], 2)
+            self.assertIn("Gemini Neon (High)", traj["observed_models"])
+            self.assertIn("Gemini Hydrogen (Low)", traj["observed_models"])
+
+            demand = mf.classify_task_demand(traj["latest_user_prompt"], traj, spiral_escalation=True)
+            self.assertTrue(demand["isFailureSpiral"])
+            self.assertEqual(demand["recommendedTier"], 3)
+
+            # Verify exit_code == 0 clears the error streak
+            steps.append(
+                {
+                    "step_index": 5,
+                    "type": "GENERIC",
+                    "status": "DONE",
+                    "exit_code": 0,
+                    "content": "Command exited with code 0.\nAll tests passed",
+                }
+            )
+            tpath.write_text("\n".join(json.dumps(s) for s in steps) + "\n", encoding="utf-8")
+            cleared_traj = mf.parse_transcript(str(tpath))
+            self.assertEqual(cleared_traj["consecutive_errors"], 0)
+            self.assertEqual(cleared_traj["active_errors"], [])
+
+    def test_dropdown_pool_filtering_never_recommends_unavailable_models(self) -> None:
+        # Simulate a Free-tier user who ONLY has Hydrogen Low and Hydrogen High in their dropdown
+        cfg = dict(mf.DEFAULT_CONFIG)
+        cfg["availableModels"] = ["Gemini Hydrogen (Low)", "Gemini Hydrogen (High)"]
+
+        traj = mf.parse_transcript(None)
+        hard_prompt = (
+            "Architect a zero-downtime database migration plan with race condition analysis and formal invariants "
+            "across auth.py, billing.py, and ledger.py"
+        )
+        demand = mf.classify_task_demand(hard_prompt, traj)
+        self.assertEqual(demand["recommendedTier"], 3)
+
+        # When on Hydrogen (Low), can only recommend Hydrogen (High) — NEVER Neon or Carbon
+        active_low = mf.resolve_model("Gemini Hydrogen (Low)", self.catalog)
+        pool, source = mf.build_candidate_pool(cfg, self.catalog, [], active_low)
+        self.assertEqual(source, "configured")
+        rec_from_low = mf.recommend_model(active_low, demand, pool, source, cfg, traj)
+        self.assertTrue(rec_from_low["shouldNudge"])
+        self.assertEqual(rec_from_low["recommendedModel"], "Gemini Hydrogen (High)")
+        self.assertNotIn("Neon", rec_from_low["userMarkdown"])
+
+        # When already on Hydrogen (High) (their max available model), stay completely silent
+        active_high = mf.resolve_model("Gemini Hydrogen (High)", self.catalog)
+        pool_high, _ = mf.build_candidate_pool(cfg, self.catalog, [], active_high)
+        rec_from_high = mf.recommend_model(active_high, demand, pool_high, source, cfg, traj)
+        self.assertFalse(rec_from_high["shouldNudge"])
+
+    def test_both_directions_upgrade_and_downgrade(self) -> None:
+        cfg = dict(mf.DEFAULT_CONFIG)
+        cfg["availableModels"] = [
+            "Gemini Hydrogen (Medium)",
+            "Gemini Carbon (Medium)",
+            "Gemini Neon (High)",
+        ]
+        traj = mf.parse_transcript(None)
+
+        # 1. Downgrade (Quota-saver): Neon (High) on a trivial commit message task
+        active_neon = mf.resolve_model("Gemini Neon (High)", self.catalog)
+        pool, source = mf.build_candidate_pool(cfg, self.catalog, [], active_neon)
+        easy_demand = mf.classify_task_demand("Write a commit message for fixing a typo in README.md", traj)
+        down_rec = mf.recommend_model(active_neon, easy_demand, pool, source, cfg, traj)
+        self.assertTrue(down_rec["shouldNudge"])
+        self.assertEqual(down_rec["direction"], "downgrade")
+        self.assertEqual(down_rec["recommendedModel"], "Gemini Hydrogen (Medium)")
+
+        # 2. Mid-thread cache protection: Turn 5 quick follow-up should NOT nag to downgrade in balanced mode
+        deep_thread_traj = dict(traj, turn_count=5)
+        no_cache_bust = mf.recommend_model(active_neon, easy_demand, pool, source, cfg, deep_thread_traj)
+        self.assertFalse(no_cache_bust["shouldNudge"])
+
+        # 3. Upgrade: Hydrogen (Medium) on a complex concurrency + architecture task
+        active_hydro = mf.resolve_model("Gemini Hydrogen (Medium)", self.catalog)
+        hard_demand = mf.classify_task_demand(
+            "Debug the thread-safe mutex deadlock and race condition in our distributed consensus state machine",
+            traj,
+        )
+        up_rec = mf.recommend_model(active_hydro, hard_demand, pool, source, cfg, traj)
+        self.assertTrue(up_rec["shouldNudge"])
+        self.assertEqual(up_rec["direction"], "upgrade")
+        self.assertEqual(up_rec["recommendedModel"], "Gemini Neon (High)")
+
+    def test_pre_invocation_hook_schema_gates_and_cooldown(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            artifact_dir = tmp_path / "artifacts"
+            data_dir = tmp_path / "plugin_data"
+
+            with patch.dict(os.environ, {"PLUGIN_DATA": str(data_dir)}):
+                # 1. Bypass when invocationNum > 0
+                payload_midturn = {
+                    "conversationId": "conv-1",
+                    "invocationNum": 1,
+                    "modelName": "gemini-4-neon-high",
+                    "lastUserInput": "Fix a typo in README",
+                    "artifactDirectoryPath": str(artifact_dir),
+                }
+                out_buf = io.StringIO()
+                with patch.object(sys, "stdin", io.StringIO(json.dumps(payload_midturn))), patch.object(
+                    sys, "stdout", out_buf
+                ):
+                    mf.run_hook_from_stdin()
+                self.assertEqual(json.loads(out_buf.getvalue()), {})
+
+                # 2. Bypass for Orchestrator / Auto
+                payload_orch = {
+                    "conversationId": "conv-1",
+                    "invocationNum": 0,
+                    "modelName": "Orchestrator (Neon)",
+                    "lastUserInput": "Fix a typo in README",
+                    "artifactDirectoryPath": str(artifact_dir),
+                }
+                out_buf = io.StringIO()
+                with patch.object(sys, "stdin", io.StringIO(json.dumps(payload_orch))), patch.object(
+                    sys, "stdout", out_buf
+                ):
+                    mf.run_hook_from_stdin()
+                self.assertEqual(json.loads(out_buf.getvalue()), {})
+
+                # 3. Valid zero-token user_markdown output on turn 1 mismatch
+                payload_nudge = {
+                    "conversationId": "conv-2",
+                    "invocationNum": 0,
+                    "modelName": "gemini-4-neon-high",
+                    "lastUserInput": "<USER_REQUEST>\nFix a typo in README.md\n</USER_REQUEST>",
+                    "artifactDirectoryPath": str(artifact_dir),
+                }
+                out_buf = io.StringIO()
+                with patch.object(sys, "stdin", io.StringIO(json.dumps(payload_nudge))), patch.object(
+                    sys, "stdout", out_buf
+                ):
+                    mf.run_hook_from_stdin()
+
+                parsed = json.loads(out_buf.getvalue())
+                # Verify strict PreInvocationHookResult keys (no unknown keys allowed by protojson)
+                self.assertTrue(set(parsed.keys()).issubset({"injectSteps", "terminationBehavior"}))
+                steps = parsed["injectSteps"]
+                self.assertEqual(len(steps), 1)
+                sys_msg = steps[0]["systemMessage"]
+                self.assertEqual(sys_msg["systemMessage"], "")  # Zero tokens sent to LLM
+                self.assertIn("ModelFit Tip", sys_msg["metadata"]["user_markdown"])
+
+                # 4. Cooldown suppresses back-to-back nudge on immediate next turn with same model
+                out_buf_cooldown = io.StringIO()
+                with patch.object(sys, "stdin", io.StringIO(json.dumps(payload_nudge))), patch.object(
+                    sys, "stdout", out_buf_cooldown
+                ):
+                    mf.run_hook_from_stdin()
+                self.assertEqual(json.loads(out_buf_cooldown.getvalue()), {})
+
+    def test_single_evaluation_latency_under_5ms(self) -> None:
+        traj = mf.parse_transcript(None)
+        active = mf.resolve_model("Gemini Neon (High)", self.catalog)
+        pool, source = mf.build_candidate_pool(mf.DEFAULT_CONFIG, self.catalog, [], active)
+
+        start = time.perf_counter()
+        for _ in range(20):
+            d = mf.classify_task_demand("Design a distributed event-driven state machine with race condition checks", traj)
+            mf.recommend_model(active, d, pool, source, mf.DEFAULT_CONFIG, traj)
+        avg_ms = ((time.perf_counter() - start) / 20.0) * 1000.0
+        self.assertLess(avg_ms, 5.0, f"Expected <5ms per evaluation, got {avg_ms:.2f}ms")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,12 @@
+{
+  "name": "modelfit",
+  "displayName": "ModelFit — Zero-Cost LLM Fit & Quota Advisor",
+  "version": "1.0.0",
+  "description": "Lightweight (<5ms, zero-token) pre-invocation advisor that checks whether your selected LLM matches your prompt complexity and debugging trajectory, gently nudging when stepping up breaks debugging loops or stepping down saves quota.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "/modelfit-check Check which model tier best fits my next prompt",
+    "/modelfit-setup Configure the LLMs currently available in my dropdown",
+    "/modelfit-mode View or adjust ModelFit nudge direction and sensitivity"
+  ]
+}

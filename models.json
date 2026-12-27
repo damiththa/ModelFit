@@ -1,0 +1,284 @@
+{
+  "schemaVersion": "1.0.0",
+  "thinkingLevels": {
+    "low": {
+      "label": "Low",
+      "patterns": ["\\(low\\)", "[-_\\s]low$"],
+      "tierDelta": -0.25,
+      "costDelta": -0.25
+    },
+    "medium": {
+      "label": "Medium",
+      "patterns": ["\\(medium\\)", "[-_\\s]medium$"],
+      "tierDelta": 0.0,
+      "costDelta": 0.0
+    },
+    "high": {
+      "label": "High",
+      "patterns": ["\\(high\\)", "[-_\\s]high$"],
+      "tierDelta": 0.35,
+      "costDelta": 0.35
+    },
+    "xhigh": {
+      "label": "XHigh",
+      "patterns": ["\\(xhigh\\)", "\\(extra\\)", "[-_\\s]xhigh$", "[-_\\s]extra$"],
+      "tierDelta": 0.55,
+      "costDelta": 0.6
+    }
+  },
+  "planPresets": {
+    "auto": {
+      "description": "Uses explicitly configured availableModels if set; otherwise combines models auto-observed on your account with universal baseline models.",
+      "models": []
+    },
+    "antigravity-free": {
+      "description": "Google Antigravity Free / Starter Quota tier (Gemini Hydrogen variants).",
+      "models": [
+        "Gemini Hydrogen (Low)",
+        "Gemini Hydrogen (Medium)",
+        "Gemini Hydrogen (High)",
+        "Gemini Hydrogen (XHigh)"
+      ]
+    },
+    "antigravity-paid": {
+      "description": "Google Antigravity Paid (AI Pro, AI Ultra, Workspace Team, PAYG, Enterprise).",
+      "models": [
+        "Gemini Hydrogen (Low)",
+        "Gemini Hydrogen (Medium)",
+        "Gemini Hydrogen (High)",
+        "Gemini Helium (Low)",
+        "Gemini Helium (Medium)",
+        "Gemini Helium (High)",
+        "Gemini Carbon (Low)",
+        "Gemini Carbon (Medium)",
+        "Gemini Carbon (High)",
+        "Gemini Neon (Low)",
+        "Gemini Neon (Medium)",
+        "Gemini Neon (High)",
+        "Gemini Neon (XHigh)",
+        "Orchestrator (Carbon)",
+        "Orchestrator (Neon)"
+      ]
+    }
+  },
+  "families": [
+    {
+      "id": "dynamic-router",
+      "displayName": "Auto / Orchestrator",
+      "vendor": "antigravity",
+      "patterns": [
+        "^auto$",
+        "\\borchestrator\\b"
+      ],
+      "baseTier": 3,
+      "baseCapability": 3.2,
+      "baseCost": 2.0,
+      "supportsThinkingLevels": false,
+      "dynamicRouter": true,
+      "universalInAntigravity": false,
+      "strengths": "Automatically pairs a frontier planner with a fast executor"
+    },
+    {
+      "id": "gemini-neon",
+      "displayName": "Gemini Neon",
+      "vendor": "antigravity",
+      "patterns": [
+        "gemini[-_\\s]*(?:\\d+(?:\\.\\d+)?[-_\\s]*)?neon",
+        "\\bneon\\b"
+      ],
+      "baseTier": 3,
+      "baseCapability": 3.0,
+      "baseCost": 3.0,
+      "supportsThinkingLevels": true,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Deep multi-file reasoning, system architecture, and complex root-cause debugging"
+    },
+    {
+      "id": "gemini-carbon",
+      "displayName": "Gemini Carbon",
+      "vendor": "antigravity",
+      "patterns": [
+        "gemini[-_\\s]*(?:\\d+(?:\\.\\d+)?[-_\\s]*)?carbon",
+        "\\bcarbon\\b"
+      ],
+      "baseTier": 2,
+      "baseCapability": 2.35,
+      "baseCost": 2.2,
+      "supportsThinkingLevels": true,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Balanced frontier coding, multi-function features, refactors, and test suites"
+    },
+    {
+      "id": "gemini-helium",
+      "displayName": "Gemini Helium",
+      "vendor": "antigravity",
+      "patterns": [
+        "gemini[-_\\s]*(?:\\d+(?:\\.\\d+)?[-_\\s]*)?helium",
+        "\\bhelium\\b"
+      ],
+      "baseTier": 2,
+      "baseCapability": 1.85,
+      "baseCost": 1.6,
+      "supportsThinkingLevels": true,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Lightweight-balanced everyday edits and moderate coding tasks"
+    },
+    {
+      "id": "gemini-hydrogen",
+      "displayName": "Gemini Hydrogen",
+      "vendor": "antigravity",
+      "patterns": [
+        "gemini[-_\\s]*(?:\\d+(?:\\.\\d+)?[-_\\s]*)?hydrogen",
+        "\\bhydrogen\\b"
+      ],
+      "baseTier": 1,
+      "baseCapability": 1.25,
+      "baseCost": 1.0,
+      "supportsThinkingLevels": true,
+      "dynamicRouter": false,
+      "universalInAntigravity": true,
+      "strengths": "Fast turnaround, lowest quota footprint, routine edits, formatting, and quick Q&A"
+    },
+    {
+      "id": "gemini-flash-lite",
+      "displayName": "Gemini Flash-Lite",
+      "vendor": "google",
+      "patterns": [
+        "flash[-_\\s]*lite"
+      ],
+      "baseTier": 1,
+      "baseCapability": 1.0,
+      "baseCost": 0.8,
+      "supportsThinkingLevels": false,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Ultra-fast lookups, boilerplate, and mechanical text transformations"
+    },
+    {
+      "id": "gemini-flash",
+      "displayName": "Gemini Flash",
+      "vendor": "google",
+      "patterns": [
+        "gemini[-_\\s]*(?:\\d+(?:\\.\\d+)?[-_\\s]*)?flash(?![-_\\s]*lite)",
+        "^flash$"
+      ],
+      "baseTier": 1,
+      "baseCapability": 1.4,
+      "baseCost": 1.1,
+      "supportsThinkingLevels": false,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Fast, low-cost general coding, quick edits, and explanations"
+    },
+    {
+      "id": "gemini-pro",
+      "displayName": "Gemini Pro",
+      "vendor": "google",
+      "patterns": [
+        "gemini[-_\\s]*(?:\\d+(?:\\.\\d+)?[-_\\s]*)?pro",
+        "^pro$"
+      ],
+      "baseTier": 2,
+      "baseCapability": 2.5,
+      "baseCost": 2.3,
+      "supportsThinkingLevels": false,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Strong multi-file coding, long-context synthesis, and debugging"
+    },
+    {
+      "id": "claude-haiku",
+      "displayName": "Claude Haiku",
+      "vendor": "anthropic",
+      "patterns": [
+        "\\bhaiku\\b"
+      ],
+      "baseTier": 1,
+      "baseCapability": 1.35,
+      "baseCost": 1.1,
+      "supportsThinkingLevels": false,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Fast responses, quick edits, and lightweight code generation"
+    },
+    {
+      "id": "claude-sonnet",
+      "displayName": "Claude Sonnet",
+      "vendor": "anthropic",
+      "patterns": [
+        "\\bsonnet\\b"
+      ],
+      "baseTier": 2,
+      "baseCapability": 2.5,
+      "baseCost": 2.3,
+      "supportsThinkingLevels": true,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Balanced daily software engineering, refactoring, and tests"
+    },
+    {
+      "id": "claude-opus",
+      "displayName": "Claude Opus",
+      "vendor": "anthropic",
+      "patterns": [
+        "\\bopus\\b"
+      ],
+      "baseTier": 3,
+      "baseCapability": 3.25,
+      "baseCost": 3.4,
+      "supportsThinkingLevels": true,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Deep architectural reasoning, nuanced multi-file refactors, and hard bugs"
+    },
+    {
+      "id": "openai-mini",
+      "displayName": "GPT Mini",
+      "vendor": "openai",
+      "patterns": [
+        "gpt[-_\\s]*[\\w.]*mini",
+        "\\b4o[-_\\s]*mini\\b"
+      ],
+      "baseTier": 1,
+      "baseCapability": 1.25,
+      "baseCost": 1.0,
+      "supportsThinkingLevels": false,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Fast, low-cost syntax edits, commit messages, and simple helpers"
+    },
+    {
+      "id": "openai-reasoning",
+      "displayName": "OpenAI Reasoning (o-series)",
+      "vendor": "openai",
+      "patterns": [
+        "\\bo[134](?:[-_\\s]*(?:mini|pro|high))?\\b"
+      ],
+      "baseTier": 3,
+      "baseCapability": 3.15,
+      "baseCost": 3.1,
+      "supportsThinkingLevels": true,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "Algorithmic reasoning, formal logic, and complex debugging"
+    },
+    {
+      "id": "openai-balanced",
+      "displayName": "GPT Flagship Chat",
+      "vendor": "openai",
+      "patterns": [
+        "\\bgpt[-_\\s]*(?:4o|4\\.\\d+|5(?:\\.\\d+)?)\\b"
+      ],
+      "baseTier": 2,
+      "baseCapability": 2.45,
+      "baseCost": 2.25,
+      "supportsThinkingLevels": true,
+      "dynamicRouter": false,
+      "universalInAntigravity": false,
+      "strengths": "General-purpose coding, API wiring, and explanations"
+    }
+  ]
+}

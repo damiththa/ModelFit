@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.learned_models.json
+.modelfit_state.json
+*.vsix
+node_modules/
+dist/
+out/

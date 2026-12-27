@@ -1,0 +1,12 @@
+{
+  "modelfit-pre-invocation": {
+    "enabled": true,
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 ./scripts/modelfit_engine.py 2>/dev/null || echo '{}'",
+        "timeout": 5
+      }
+    ]
+  }
+}
