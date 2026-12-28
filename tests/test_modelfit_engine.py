@@ -449,6 +449,92 @@ class TestModelFitEngine(unittest.TestCase):
                 self.assertEqual(saved["customModels"]["My-Custom-Reasoner"]["tier"], 3)
                 self.assertEqual(saved["customModels"]["Fast-Local-Coder"]["tier"], 1)
 
+    def test_general_non_coding_domains_and_domain_best_pick(self) -> None:
+        """Verifies Writing, Research/Strategy, Math/Science, and Everyday non-coding prompts."""
+        cfg = dict(mf.DEFAULT_CONFIG)
+        traj = mf.parse_transcript(None)
+
+        # 1. Frontier model on lightweight non-coding tasks -> gentle step-down nudge
+        opus = mf.resolve_model("Claude Opus 5.5 (Medium)", self.catalog)
+        self.assertTrue(opus["known"])
+        self.assertEqual(opus["familyId"], "claude-opus")
+        pool_opus, src_opus = mf.build_candidate_pool(cfg, self.catalog, [], opus)
+
+        for light_prompt in (
+            "Write a quick reply thanking Sarah for sending the meeting notes",
+            "Convert 75 miles to kilometers",
+            "Proofread my spelling and grammar in this short note",
+        ):
+            d = mf.classify_task_demand(light_prompt, traj)
+            self.assertEqual(d["recommendedTier"], 1, light_prompt)
+            rec = mf.recommend_model(opus, d, pool_opus, src_opus, cfg, traj)
+            self.assertTrue(rec["shouldNudge"], light_prompt)
+            self.assertEqual(rec["direction"], "downgrade")
+            self.assertIn("Gemini Hydrogen", rec["recommendedModel"])
+
+        # 2. Everyday balanced non-coding prompts -> passive mode stays quiet, bestForPrompt picks Tier 2
+        for balanced_prompt in (
+            "Write a blog post about remote team communication habits",
+            "Compare and contrast Notion and Linear with pros and cons for a 20-person team",
+            "Create a study guide for an introductory macroeconomics exam",
+            "Analyze these survey metrics and summarize the key customer trends",
+        ):
+            d = mf.classify_task_demand(balanced_prompt, traj)
+            self.assertEqual(d["recommendedTier"], 2, balanced_prompt)
+            for m_name in ("Gemini Hydrogen (Low)", "Gemini Carbon (Medium)", "Gemini Neon (High)"):
+                act = mf.resolve_model(m_name, self.catalog)
+                p, s = mf.build_candidate_pool(cfg, self.catalog, [], act)
+                rec = mf.recommend_model(act, d, p, s, cfg, traj)
+                self.assertFalse(rec["shouldNudge"], f"{m_name} should stay silent on: {balanced_prompt}")
+                self.assertIn("Gemini Carbon", rec["bestForPrompt"])
+
+        # 3. Lightweight model on deep non-coding reasoning -> step-up nudge
+        hydro = mf.resolve_model("Gemini Hydrogen (Low)", self.catalog)
+        pool_hydro, src_hydro = mf.build_candidate_pool(cfg, self.catalog, [], hydro)
+        for deep_prompt, expected_domain in (
+            (
+                "Prove by induction that the sum of the first n odd integers equals n^2 and show every formal step",
+                "math_science",
+            ),
+            (
+                "Review this indemnification contract clause for liability exposure and regulatory compliance risk",
+                "writing",
+            ),
+            (
+                "Build a decision framework evaluating strategic trade-offs and unit economics for entering the EU market",
+                "research",
+            ),
+        ):
+            d = mf.classify_task_demand(deep_prompt, traj)
+            self.assertEqual(d["recommendedTier"], 3, deep_prompt)
+            self.assertEqual(d["domain"], expected_domain, deep_prompt)
+            rec = mf.recommend_model(hydro, d, pool_hydro, src_hydro, cfg, traj)
+            self.assertTrue(rec["shouldNudge"], deep_prompt)
+            self.assertEqual(rec["direction"], "upgrade")
+
+        # 4. Domain-specialty tie-breaking when multiple Tier 3 vendors exist in the user's dropdown
+        multi_cfg = dict(mf.DEFAULT_CONFIG)
+        multi_cfg["availableModels"] = [
+            "Gemini Hydrogen (Medium)",
+            "Gemini Neon (Medium)",
+            "Claude Opus (Medium)",
+        ]
+        pool_multi, src_multi = mf.build_candidate_pool(multi_cfg, self.catalog, [], hydro)
+
+        legal_demand = mf.classify_task_demand(
+            "Review this contract clause for indemnification liability exposure and regulatory compliance risks",
+            traj,
+        )
+        legal_rec = mf.recommend_model(hydro, legal_demand, pool_multi, src_multi, multi_cfg, traj)
+        self.assertEqual(legal_rec["recommendedModel"], "Claude Opus (Medium)")
+
+        math_demand = mf.classify_task_demand(
+            "Prove by induction that every tree with n vertices has n-1 edges using formal logic",
+            traj,
+        )
+        math_rec = mf.recommend_model(hydro, math_demand, pool_multi, src_multi, multi_cfg, traj)
+        self.assertEqual(math_rec["recommendedModel"], "Gemini Neon (Medium)")
+
 
 if __name__ == "__main__":
     unittest.main()

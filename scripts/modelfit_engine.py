@@ -45,9 +45,17 @@ DEFAULT_CONFIG: Dict[str, Any] = {
 }
 
 TIER_DEFAULTS: Dict[int, Tuple[float, float, str]] = {
-    1: (1.30, 1.05, "Fast responses, low cost, routine edits, and quick lookups"),
-    2: (2.35, 2.15, "Balanced daily coding, feature implementation, and tests"),
-    3: (3.10, 3.10, "Deep multi-file reasoning, architecture, and complex root-cause debugging"),
+    1: (1.30, 1.05, "Fast responses and low cost for quick questions, short drafts, summaries, and edits"),
+    2: (2.35, 2.15, "Balanced everyday writing, research, analysis, planning, and coding"),
+    3: (3.10, 3.10, "Deep analytical reasoning, strategy, math/logic, policy nuance, and complex architecture"),
+}
+
+DOMAIN_LABELS: Dict[str, str] = {
+    "general": "General & Everyday",
+    "writing": "Writing & Communication",
+    "research": "Research, Strategy & Business",
+    "math_science": "Math, Science & Data",
+    "coding": "Software & Technical",
 }
 
 # Short conversational confirmations/continuations that should NEVER trigger a model nudge
@@ -84,95 +92,207 @@ BYPASS_PHRASES = {
     "confirm",
 }
 
-# Signals indicating lightweight / mechanical / quick-lookup tasks (Tier 1)
-LIGHT_TASK_PATTERNS: List[Tuple[str, int, str]] = [
+# Signals indicating lightweight / quick-lookup / routine tasks across all domains (Tier 1)
+LIGHT_TASK_PATTERNS: List[Tuple[str, int, str, str]] = [
+    # Specific output-artifact requests first (so "commit message for fixing a typo" -> commit message)
     (
         r"\b(?:write|draft|generate|suggest)\s+(?:a\s+|the\s+)?(?:git\s+)?(?:commit\s+message|pr\s+title|changelog\s+entry)\b",
         -24,
         "drafting a commit message",
+        "coding",
+    ),
+    # Writing & communication
+    (
+        r"\b(?:fix|correct|check|proofread)\s+(?:a\s+|the\s+|this\s+|my\s+)?(?:typo|typos|spelling|grammar|punctuation|indentation|whitespace)\b",
+        -26,
+        "fixing grammar or a typo",
+        "writing",
     ),
     (
-        r"\b(?:fix|correct)\s+(?:a\s+|the\s+|this\s+)?(?:typo|typos|spelling|grammar|indentation|whitespace)\b",
-        -26,
-        "fixing a typo",
+        r"\b(?:write|draft|send)\s+(?:a\s+|an\s+)?(?:quick|short|brief|one-?line)\s+(?:email|reply|response|message|note|slack|dm|subject\s+line|caption|headline|title)\b",
+        -22,
+        "drafting a quick message",
+        "writing",
     ),
+    (
+        r"\b(?:rewrite|rephrase|shorten|condense|paraphrase)\s+(?:this\s+)?(?:sentence|line|phrase|paragraph|email|message)\b",
+        -20,
+        "polishing wording",
+        "writing",
+    ),
+    (
+        r"\btranslate\s+(?:this\s+)?(?:phrase|sentence|line|word|greeting|message|text)\b",
+        -20,
+        "translating text",
+        "writing",
+    ),
+    # General & everyday lookups / formatting
+    (
+        r"\b(?:summarize|tl;?dr)\s+(?:this\s+)?(?:short|brief|paragraph|note|email|message)\b|\bin\s+(?:one|1|two|2|three|3)\s+(?:short\s+)?(?:sentences?|bullets?|lines?|words?)\b",
+        -20,
+        "making a quick summary",
+        "general",
+    ),
+    (
+        r"\b(?:turn|convert|format|put)\s+(?:this|these|my)?\s*(?:notes?|text|items?|list)?\s*(?:into|as)\s+(?:bullet\s+points?|bullets|a\s+numbered\s+list|a\s+checklist|a\s+simple\s+table)\b",
+        -20,
+        "formatting notes into a list",
+        "general",
+    ),
+    (
+        r"\bconvert\s+\d+(?:\.\d+)?\s*[a-zA-Z%°]+\s+(?:to|into|in)\s+[a-zA-Z°]+\b",
+        -24,
+        "doing a quick unit conversion",
+        "math_science",
+    ),
+    (
+        r"^(?:what\s+(?:is|are|does|command|time|day|year)|who\s+(?:is|was|invented|wrote|founded)|when\s+(?:did|was|is)|where\s+is|define\b|meaning\s+of\b|capital\s+of\b|how\s+many\b|how\s+do\s+i\b|show\s+me\s+the\s+command|give\s+me\s+a\s+regex)\b",
+        -18,
+        "looking up a quick answer",
+        "general",
+    ),
+    # Coding lightweight tasks
     (
         r"\b(?:rename|reformat|prettify|format|indent|sort)\s+(?:this|the|these|all)?\b",
         -18,
         "doing a quick rename or format",
+        "coding",
     ),
     (
         r"\b(?:add|write|update)\s+(?:a\s+|the\s+)?(?:docstring|docstrings|jsdoc|comment|comments|type\s+hint|type\s+annotations?)\b",
         -16,
         "adding docstrings or comments",
+        "coding",
     ),
     (
         r"\b(?:convert|translate)\s+(?:this\s+)?(?:json|yaml|yml|csv|toml|xml|curl)\s+(?:to|into)\b",
         -20,
         "converting data formats",
-    ),
-    (
-        r"^(?:what\s+(?:is|does|command)|how\s+do\s+i|show\s+me\s+the\s+command|give\s+me\s+a\s+regex)\b",
-        -15,
-        "looking up a quick command",
+        "coding",
     ),
 ]
 
-# Signals indicating standard multi-step software engineering tasks (Tier 2)
-STANDARD_CODING_PATTERNS: List[Tuple[str, int, str]] = [
+# Signals indicating balanced everyday work across writing, research, data, and coding (Tier 2)
+STANDARD_TASK_PATTERNS: List[Tuple[str, int, str, str]] = [
+    # Writing & content
+    (
+        r"\b(?:write|draft|create|outline)\s+(?:a\s+|an\s+|the\s+)?(?:blog\s+post|article|essay|newsletter|press\s+release|proposal|report|memo|whitepaper|cover\s+letter|speech|presentation|slide\s+deck|case\s+study)\b",
+        14,
+        "drafting an article or document",
+        "writing",
+    ),
+    # Research, business & planning
+    (
+        r"\b(?:compare\s+and\s+contrast|pros\s+and\s+cons|swot|competitive\s+analysis|market\s+overview|prd|product\s+requirements|user\s+stories|project\s+plan|roadmap|meeting\s+agenda|go-?to-?market\s+plan)\b",
+        14,
+        "putting together a plan or comparison",
+        "research",
+    ),
+    (
+        r"\b(?:lesson\s+plan|study\s+guide|curriculum|training\s+plan|onboarding\s+guide|runbook|sop|itinerary|workout\s+plan)\b",
+        12,
+        "creating a structured guide",
+        "general",
+    ),
+    # Data & quantitative analysis
+    (
+        r"\b(?:analyze|interpret|break\s+down|chart|visualize)\s+(?:this\s+|these\s+|the\s+|our\s+)?(?:data|dataset|metrics|numbers|survey|csv|spreadsheet|results|trends|kpis?)\b",
+        14,
+        "analyzing data or metrics",
+        "math_science",
+    ),
+    # Software engineering
     (
         r"\b(?:implement|build|create|add|wire|integrate|expose)\s+(?:a\s+|an\s+|the\s+|new\s+)?(?:endpoint|route|handler|component|hook|service|cli|command|script|middleware|feature|function|class|module)\b",
         14,
         "building a feature",
+        "coding",
     ),
     (
         r"\b(?:write|add|update|fix)\s+(?:unit\s+|integration\s+|e2e\s+)?tests?\b",
         12,
         "writing tests",
+        "coding",
     ),
     (
         r"\b(?:refactor|extract|decouple|modularize|clean\s+up)\b",
         12,
         "refactoring code",
+        "coding",
     ),
     (
         r"\b(?:bug|error|exception|traceback|failing|broken|crash)\b",
         10,
         "chasing a bug",
+        "coding",
     ),
 ]
 
-# Signals indicating deep reasoning, architecture, or hard systems problems (Tier 3)
-DEEP_REASONING_PATTERNS: List[Tuple[str, int, str]] = [
+# Signals indicating deep reasoning across math/science, strategy/policy, and complex systems (Tier 3)
+DEEP_REASONING_PATTERNS: List[Tuple[str, int, str, str]] = [
+    # Math, science & formal logic
+    (
+        r"\b(?:mathematical\s+proof|prove\s+(?:that|by|why|formally|rigorously)|by\s+induction|by\s+contradiction|theorem|lemma|formal\s+logic|bayesian|causal\s+inference|differential\s+equations?|linear\s+programming|convex\s+optimization|game\s+theory|markov|monte\s+carlo|stochastic)\b",
+        34,
+        "working through a math or logic proof",
+        "math_science",
+    ),
+    (
+        r"\b(?:derive\s+step[- ]by[- ]step|first[- ]principles\s+derivation|constraint\s+satisfaction|logical\s+fallac(?:y|ies)|multi-?step\s+(?:deduction|proof|derivation))\b",
+        30,
+        "working through a formal derivation",
+        "math_science",
+    ),
+    # Legal, policy & high-stakes editorial synthesis
+    (
+        r"\b(?:legal\s+(?:analysis|review|risk)|contract\s+(?:clause|review|redline|indemnification)|regulatory\s+compliance|liability\s+exposure|policy\s+implications|fiduciary|antitrust)\b",
+        34,
+        "reviewing legal or policy nuances",
+        "writing",
+    ),
+    # Strategy, economics & multi-source research synthesis
+    (
+        r"\b(?:strategic\s+trade-?offs?|financial\s+model(?:ing)?|unit\s+economics|dcf\s+valuation|risk\s+matrix|scenario\s+modeling|decision\s+framework|literature\s+review|systematic\s+review|meta-?analysis|multi-?document\s+synthesis)\b",
+        32,
+        "evaluating strategy and trade-offs",
+        "research",
+    ),
+    # Software architecture, concurrency, performance & security
     (
         r"\b(?:architect(?:ure|ural)?|system\s+design|design\s+doc|rfc|trade-?offs?|feasibility|scalab(?:le|ility)|distributed|microservice|consensus|event-?driven|state\s+machine)\b",
         26,
         "designing architecture",
+        "coding",
     ),
     (
         r"\b(?:race\s+condition|deadlock|livelock|concurrency|thread-?safe|atomic|mutex|lock-?free|async\s+bug|event\s+loop\s+block|flaky|intermittent|heisenbug)\b",
         30,
         "debugging a race condition",
+        "coding",
     ),
     (
         r"\b(?:memory\s+leak|bottleneck|profil(?:e|ing)|time\s+complexity|o\(n\^?\d*\)|latency\s+spike|throughput|zero-?copy|cache\s+invalidation)\b",
         24,
         "tuning performance",
+        "coding",
     ),
     (
         r"\b(?:security\s+audit|threat\s+model|vulnerabilit(?:y|ies)|auth(?:entication|orization)\s+bypass|(?:sql|command|code|prompt|ldap|xml|template)\s+injection|xss|csrf|ssrf|privilege\s+escalation|cryptograph\w*)\b",
         28,
         "reviewing security",
+        "coding",
     ),
     (
         r"\b(?:migration\s+plan|zero-?downtime|backwards?-?compatible|breaking\s+changes?|cross-?cutting|end-?to-?end\s+redesign|multi-?repo|monorepo)\b",
         24,
         "planning a migration",
+        "coding",
     ),
     (
-        r"\b(?:root\s+cause|deep\s+dive|prove|formal(?:ly)?|invariant|edge\s+cases?)\b",
+        r"\b(?:root\s+cause|postmortem|deep\s+dive|prove|formal(?:ly)?|invariant|edge\s+cases?)\b",
         16,
         "digging into a root cause",
+        "research",
     ),
 ]
 
@@ -307,6 +427,7 @@ def _build_custom_resolution(
     display_name: str,
     tier: int,
     strengths: str = "",
+    domains: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     clamped_tier = max(1, min(3, int(tier)))
     default_cap, default_cost, default_strengths = TIER_DEFAULTS[clamped_tier]
@@ -323,6 +444,7 @@ def _build_custom_resolution(
         "cost": default_cost,
         "dynamicRouter": False,
         "universalInAntigravity": False,
+        "domains": list(domains) if domains else ["general", "writing", "research", "math_science", "coding"],
         "strengths": strengths.strip() or default_strengths,
         "known": True,
     }
@@ -358,6 +480,7 @@ def resolve_model(
             "cost": 2.0,
             "dynamicRouter": False,
             "universalInAntigravity": False,
+            "domains": ["general"],
             "strengths": "",
             "known": False,
         }
@@ -413,6 +536,7 @@ def resolve_model(
             "cost": 2.0,
             "dynamicRouter": False,
             "universalInAntigravity": False,
+            "domains": ["general"],
             "strengths": "",
             "known": False,
         }
@@ -436,6 +560,7 @@ def resolve_model(
             "cost": float(matched_family.get("baseCost", 2.0)),
             "dynamicRouter": True,
             "universalInAntigravity": False,
+            "domains": list(matched_family.get("domains") or ["general"]),
             "strengths": matched_family.get("strengths", ""),
             "known": True,
         }
@@ -483,6 +608,7 @@ def resolve_model(
         "cost": cost,
         "dynamicRouter": False,
         "universalInAntigravity": bool(matched_family.get("universalInAntigravity", False)),
+        "domains": list(matched_family.get("domains") or ["general"]),
         "strengths": str(matched_family.get("strengths", "")),
         "known": True,
     }
@@ -663,7 +789,7 @@ def classify_task_demand(
     trajectory: Dict[str, Any],
     spiral_escalation: bool = True,
 ) -> Dict[str, Any]:
-    """Deterministically scores prompt & trajectory reasoning demand (0-100 -> Tier 1/2/3)."""
+    """Deterministically scores prompt & trajectory reasoning demand (0-100 -> Tier 1/2/3) across all domains."""
     text = prompt_text.strip()
     lower = text.lower()
     words = re.findall(r"\b\w+\b", lower)
@@ -671,32 +797,39 @@ def classify_task_demand(
 
     score = 38  # Baseline sits near the lower end of Tier 2
     signals: List[str] = []
+    domain_votes: Dict[str, int] = {}
 
-    # 1. Pattern-based task intent signals
+    def _vote(dom: str, weight: int) -> None:
+        domain_votes[dom] = domain_votes.get(dom, 0) + weight
+
+    # 1. Pattern-based task intent signals across general, writing, research, math/science, and coding
     light_hits = 0
-    for pat, delta, label in LIGHT_TASK_PATTERNS:
+    for pat, delta, label, dom in LIGHT_TASK_PATTERNS:
         if re.search(pat, lower):
             score += delta
             light_hits += 1
             signals.append(label)
+            _vote(dom, 2)
 
     std_hits = 0
-    for pat, delta, label in STANDARD_CODING_PATTERNS:
+    for pat, delta, label, dom in STANDARD_TASK_PATTERNS:
         if re.search(pat, lower):
             score += delta
             std_hits += 1
             signals.append(label)
+            _vote(dom, 2)
 
     deep_hits = 0
-    for pat, delta, label in DEEP_REASONING_PATTERNS:
+    for pat, delta, label, dom in DEEP_REASONING_PATTERNS:
         if re.search(pat, lower):
             score += delta
             deep_hits += 1
             signals.append(label)
+            _vote(dom, 3)
 
     # 2. Structural & scope complexity signals
     file_mentions = re.findall(
-        r"\b[\w./-]+\.(?:py|ts|tsx|js|jsx|go|rs|java|kt|swift|cpp|c|h|cs|rb|php|sql|proto|yaml|yml|json|toml|sh|md)\b",
+        r"\b[\w./-]+\.(?:py|ts|tsx|js|jsx|go|rs|java|kt|swift|cpp|c|h|cs|rb|php|sql|proto|yaml|yml|json|toml|sh|md|csv|pdf|docx|xlsx)\b",
         text,
     )
     unique_files = {f.lower() for f in file_mentions}
@@ -715,11 +848,12 @@ def classify_task_demand(
     if has_stack_trace:
         score += 16
         signals.append("reading a stack trace")
+        _vote("coding", 3)
 
     code_fence_count = text.count("```") // 2
     if code_fence_count >= 2 or (code_fence_count == 1 and len(text.splitlines()) >= 18):
         score += 10
-        signals.append("analyzing code or logs")
+        signals.append("analyzing multi-line content or logs")
 
     numbered_items = len(re.findall(r"(?:^|\n)\s*(?:\d+[.)]|[-*])\s+\S+", text))
     if numbered_items >= 4:
@@ -735,7 +869,7 @@ def classify_task_demand(
         signals.append("asking a quick question")
     elif word_count >= 85:
         score += 12
-        signals.append("working through a detailed spec")
+        signals.append("working through a detailed brief")
     elif word_count >= 45 and deep_hits > 0:
         score += 8
 
@@ -758,15 +892,20 @@ def classify_task_demand(
         target_capability = 1.25
     elif score < 68:
         tier = 2
-        tier_label = "Tier 2 — Balanced Engineering"
+        tier_label = "Tier 2 — Balanced Everyday Work"
         target_capability = 2.35
     else:
         tier = 3
-        tier_label = "Tier 3 — Deep Reasoning / Frontier"
+        tier_label = "Tier 3 — Deep Reasoning & Analysis"
         target_capability = 3.10
 
     if not signals:
-        signals.append("working on everyday coding")
+        signals.append("working on a standard request")
+
+    if domain_votes:
+        detected_domain = max(domain_votes.items(), key=lambda kv: kv[1])[0]
+    else:
+        detected_domain = "general"
 
     # Deduplicate signals preserving order
     dedup_signals: List[str] = []
@@ -779,6 +918,8 @@ def classify_task_demand(
         "recommendedTier": tier,
         "tierLabel": tier_label,
         "targetCapability": target_capability,
+        "domain": detected_domain,
+        "domainLabel": DOMAIN_LABELS.get(detected_domain, "General & Everyday"),
         "isFailureSpiral": is_failure_spiral,
         "hasLightSignal": light_hits > 0,
         "signals": dedup_signals[:4],
@@ -961,6 +1102,71 @@ def build_nudge_markdown(config: Dict[str, Any], intent: str, model_name: str, k
     return f"{_nudge_icon(config)} **ModelFit** · Seems like you're {intent} — **{model_name}** {tail}"
 
 
+def _domain_bonus(model: Dict[str, Any], domain: str) -> float:
+    """Returns a specialty tie-breaker bonus when a model excels in a specific domain."""
+    if not domain or domain == "general":
+        return 0.0
+    domains = model.get("domains") or ["general"]
+    if not domains:
+        return 0.0
+    if domains[0] == domain:
+        return 0.55
+    if domain in domains[:2]:
+        return 0.25
+    if domain in domains:
+        return 0.08
+    return 0.0
+
+
+def pick_best_model_for_prompt(
+    pool: List[Dict[str, Any]],
+    demand: Dict[str, Any],
+) -> Optional[Dict[str, Any]]:
+    """Selects the single best-fit model in the user's dropdown for this prompt's tier & domain."""
+    concrete = [m for m in pool if not m.get("dynamicRouter")]
+    if not concrete:
+        return pool[0] if pool else None
+
+    rec_tier = int(demand.get("recommendedTier", 2))
+    target_cap = float(demand.get("targetCapability", 2.35))
+    domain = str(demand.get("domain", "general"))
+
+    if rec_tier == 1:
+        tier1 = [m for m in concrete if int(m["baseTier"]) == 1]
+        candidates = tier1 if tier1 else concrete
+        candidates.sort(
+            key=lambda m: (
+                abs(float(m["capability"]) - 1.30) - _domain_bonus(m, domain) * 0.25,
+                float(m["cost"]),
+            )
+        )
+        return candidates[0]
+
+    if rec_tier == 2:
+        tier2 = [m for m in concrete if 2.00 <= float(m["capability"]) <= 2.75]
+        candidates = tier2 if tier2 else concrete
+        candidates.sort(
+            key=lambda m: (
+                abs(float(m["capability"]) - target_cap) - _domain_bonus(m, domain) * 0.35,
+                float(m["cost"]),
+            )
+        )
+        return candidates[0]
+
+    # Tier 3: Deep reasoning & complex synthesis
+    meeting = [m for m in concrete if float(m["capability"]) >= target_cap - 0.15]
+    if meeting:
+        meeting.sort(
+            key=lambda m: (
+                float(m["cost"]) - _domain_bonus(m, domain),
+                -float(m["capability"]),
+            )
+        )
+        return meeting[0]
+    concrete.sort(key=lambda m: (float(m["capability"]) + _domain_bonus(m, domain)), reverse=True)
+    return concrete[0]
+
+
 def recommend_model(
     active_model: Dict[str, Any],
     demand: Dict[str, Any],
@@ -970,14 +1176,14 @@ def recommend_model(
     trajectory: Dict[str, Any],
     include_setup_hint: bool = False,
 ) -> Dict[str, Any]:
-    """Decides whether a nudge is clearly worth showing. Quiet by default.
+    """Decides whether a nudge is clearly worth showing, and identifies the best model for the prompt.
 
-    Balanced (default) only nudges on clear-cut mismatches:
+    Balanced (default) stays quiet on everyday turns and only nudges clear-cut mismatches:
     - Step-up: a lightweight model (capability < 2.0) on a strongly deep-reasoning prompt
-      (Tier 3, demand >= 72), or a repeated-error debugging loop on a non-frontier model.
-    - Step-down: a frontier model on the FIRST message of a conversation that explicitly matches
-      a lightweight task pattern (commit message, typo fix, format, docstring, lookup...).
-    Everyday coding on any reasonable model stays silent.
+      (Tier 3, demand >= 72 across math/science, strategy/policy, or complex systems),
+      or a repeated-error loop on a non-frontier model.
+    - Step-down: a frontier model on the FIRST message of a conversation that clearly matches
+      a lightweight task (quick lookup, grammar/typo fix, short reply, summary, commit message...).
     """
     directions = str(config.get("directions", "both")).lower()
     sensitivity = str(config.get("sensitivity", "balanced")).lower()
@@ -987,17 +1193,27 @@ def recommend_model(
     rec_tier = int(demand["recommendedTier"])
     target_cap = float(demand["targetCapability"])
     demand_score = int(demand["demandScore"])
+    domain = str(demand.get("domain", "general"))
+    domain_label = str(demand.get("domainLabel", "General & Everyday"))
     has_light_signal = bool(demand.get("hasLightSignal"))
     active_cap = float(active_model["capability"])
     active_cost = float(active_model["cost"])
 
     concrete_candidates = [m for m in pool if not m.get("dynamicRouter")]
+    best_overall = pick_best_model_for_prompt(pool, demand)
+    best_for_prompt_name = best_overall["displayName"] if best_overall else active_model["displayName"]
+    best_for_prompt_why = (
+        f"Best match in your dropdown for {domain_label} ({demand['tierLabel']}): "
+        f"{best_overall['strengths']}"
+        if best_overall and best_overall.get("strengths")
+        else f"Best match in your dropdown for {demand['tierLabel']}."
+    )
 
     if sensitivity == "strict":
         upgrade_ok = (target_cap - active_cap) >= 0.55
         down_min_cost, down_saving, down_max_turn, down_max_score, down_need_light = 2.20, 0.85, 999, 34, False
     elif sensitivity == "conservative":
-        upgrade_ok = False  # Debugging-loop rescues only
+        upgrade_ok = False  # Repeated-error loop rescues only
         down_min_cost, down_saving, down_max_turn, down_max_score, down_need_light = 3.20, 1.40, 1, 14, True
     else:  # balanced (default)
         upgrade_ok = rec_tier == 3 and demand_score >= 72 and active_cap < 2.0
@@ -1013,6 +1229,8 @@ def recommend_model(
             "shouldNudge": True,
             "direction": direction,
             "recommendedModel": model_name,
+            "bestForPrompt": best_for_prompt_name,
+            "bestForPromptReason": best_for_prompt_why,
             "alternativeRouter": None,
             "reason": f"Seems like you're {intent}; {model_name} fits that better than {active_model['displayName']}.",
             "userMarkdown": markdown,
@@ -1025,10 +1243,18 @@ def recommend_model(
         if stronger:
             meeting = [m for m in stronger if float(m["capability"]) >= target_cap - 0.15]
             if meeting:
-                meeting.sort(key=lambda m: (float(m["cost"]), float(m["capability"])))
+                meeting.sort(
+                    key=lambda m: (
+                        float(m["cost"]) - _domain_bonus(m, domain),
+                        float(m["capability"]),
+                    )
+                )
                 best = meeting[0]
             else:
-                stronger.sort(key=lambda m: float(m["capability"]), reverse=True)
+                stronger.sort(
+                    key=lambda m: (float(m["capability"]) + _domain_bonus(m, domain)),
+                    reverse=True,
+                )
                 best = stronger[0]
             return _result("upgrade", best["displayName"], "spiral" if spiral_ok and not upgrade_ok else "upgrade")
 
@@ -1059,13 +1285,20 @@ def recommend_model(
                 if float(m["capability"]) >= 1.1 and active_cost - float(m["cost"]) >= down_saving
             ]
         if lighter:
-            lighter.sort(key=lambda m: (abs(float(m["capability"]) - 1.3), float(m["cost"])))
+            lighter.sort(
+                key=lambda m: (
+                    abs(float(m["capability"]) - 1.3) - _domain_bonus(m, domain) * 0.4,
+                    float(m["cost"]),
+                )
+            )
             return _result("downgrade", lighter[0]["displayName"], "downgrade")
 
     return {
         "shouldNudge": False,
         "direction": "none",
         "recommendedModel": active_model["displayName"],
+        "bestForPrompt": best_for_prompt_name,
+        "bestForPromptReason": best_for_prompt_why,
         "alternativeRouter": None,
         "reason": f"{active_model['displayName']} is a good fit for {demand['tierLabel']} ({signals_summary}).",
         "userMarkdown": "",
@@ -1184,20 +1417,26 @@ def generate_html_widget(
     )
 
     pool_rows = []
+    best_name = str(recommendation.get("bestForPrompt") or recommendation.get("recommendedModel", "")).lower()
     rec_name = str(recommendation.get("recommendedModel", "")).lower()
     act_name = str(active_model.get("displayName", "")).lower()
     for m in sorted(pool, key=lambda x: float(x["capability"])):
         m_disp = m["displayName"]
         is_rec = m_disp.lower() == rec_name and should_nudge
+        is_best = m_disp.lower() == best_name
         is_act = m_disp.lower() == act_name
         tag = ""
         row_border = "border-[var(--card-border)]"
-        if is_act and not should_nudge:
-            tag = '<span class="text-xs font-semibold text-[var(--success)]">Active &amp; Matched</span>'
+        if is_act and is_best and not should_nudge:
+            tag = '<span class="text-xs font-semibold text-[var(--success)]">Active &amp; Best Pick</span>'
+            row_border = "border-[var(--success)]"
+        elif is_act and not should_nudge:
+            tag = '<span class="text-xs font-semibold text-[var(--success)]">Active (Good Fit)</span>'
         elif is_act:
             tag = '<span class="text-xs text-[var(--muted-foreground)]">Current Selection</span>'
-        elif is_rec:
-            tag = '<span class="text-xs font-semibold text-[var(--primary)]">Recommended</span>'
+        elif is_rec or is_best:
+            label = "Recommended" if is_rec else "Best Pick for Prompt"
+            tag = f'<span class="text-xs font-semibold text-[var(--primary)]">{label}</span>'
             row_border = "border-[var(--primary)]"
         pool_rows.append(
             f'<div class="flex flex-wrap items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded border {row_border} bg-[var(--card)]">'
@@ -1207,6 +1446,8 @@ def generate_html_widget(
         )
 
     pool_html = "\n".join(pool_rows) or '<div class="text-xs text-[var(--muted-foreground)]">No models configured yet.</div>'
+    domain_label = str(demand.get("domainLabel", "General & Everyday"))
+    best_pick_display = str(recommendation.get("bestForPrompt") or recommendation.get("recommendedModel"))
 
     doc = f"""<!DOCTYPE html>
 <html lang="en">
@@ -1221,7 +1462,7 @@ def generate_html_widget(
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
       <div>
         <div class="text-sm font-semibold">🎯 ModelFit Prompt &amp; Dropdown Evaluation</div>
-        <div class="text-xs text-[var(--muted-foreground)]">{html.escape(demand["tierLabel"])} · Demand Score: <b>{score}/100</b></div>
+        <div class="text-xs text-[var(--muted-foreground)]">{html.escape(domain_label)} · {html.escape(demand["tierLabel"])} · Score: <b>{score}/100</b></div>
       </div>
       <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border {badge_cls}">{html.escape(badge_text)}</span>
     </div>
@@ -1231,7 +1472,7 @@ def generate_html_widget(
     </div>
     <div class="flex flex-wrap gap-1.5">{signals_html}</div>
     <div class="text-xs">
-      Active: <b>{html.escape(active_model["displayName"])}</b> &rarr; Recommended: <b>{html.escape(str(recommendation["recommendedModel"]))}</b>
+      Active: <b>{html.escape(active_model["displayName"])}</b> &middot; Best Pick for Prompt: <b>{html.escape(best_pick_display)}</b>
     </div>
     <div class="text-xs text-[var(--muted-foreground)]">Dropdown Pool Evaluated ({html.escape(recommendation["poolSource"])}):</div>
     <div class="space-y-1.5">{pool_html}</div>
@@ -1244,11 +1485,43 @@ def generate_html_widget(
     return output_path
 
 
+SUPPORTED_PLUGIN_MANIFEST_KEYS = {
+    "name",
+    "displayName",
+    "version",
+    "description",
+    "logo",
+    "suggestedPrompts",
+    "author",
+    "homepage",
+    "repository",
+    "disabled",
+}
+
+
 def check_environment() -> Dict[str, Any]:
-    """Verifies Python 3.9+ runtime, stdlib availability, and plugin bundle integrity."""
+    """Verifies Python 3.9+ runtime, stdlib availability, Marketplace manifest schema, and bundle integrity."""
     py_ver = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
     py_ok = sys.version_info >= (3, 9)
-    plugin_json_ok = (PLUGIN_ROOT / "plugin.json").exists()
+    plugin_json_path = PLUGIN_ROOT / "plugin.json"
+    plugin_json_ok = plugin_json_path.exists()
+    manifest_schema_ok = False
+    unknown_manifest_keys: List[str] = []
+    if plugin_json_ok:
+        try:
+            manifest = json.loads(plugin_json_path.read_text(encoding="utf-8"))
+            if isinstance(manifest, dict):
+                unknown_manifest_keys = sorted(set(manifest.keys()) - SUPPORTED_PLUGIN_MANIFEST_KEYS)
+                prompts = manifest.get("suggestedPrompts")
+                prompts_ok = isinstance(prompts, list) and 1 <= len(prompts) <= 3
+                required_present = all(
+                    bool(manifest.get(k))
+                    for k in ("name", "displayName", "version", "description", "logo", "author", "repository")
+                )
+                manifest_schema_ok = (not unknown_manifest_keys) and prompts_ok and required_present
+        except Exception:
+            manifest_schema_ok = False
+
     hooks_json_ok = (PLUGIN_ROOT / "hooks.json").exists()
     models_json_ok = (PLUGIN_ROOT / "models.json").exists()
     logo_ok = (PLUGIN_ROOT / "assets" / "logo.svg").exists()
@@ -1262,6 +1535,7 @@ def check_environment() -> Dict[str, Any]:
     all_ok = (
         py_ok
         and plugin_json_ok
+        and manifest_schema_ok
         and hooks_json_ok
         and models_json_ok
         and logo_ok
@@ -1277,6 +1551,8 @@ def check_environment() -> Dict[str, Any]:
         "externalPipDependencies": "None (Python standard library only)",
         "bundleIntegrity": {
             "pluginJson": plugin_json_ok,
+            "marketplaceManifestSchema": manifest_schema_ok,
+            "unknownManifestKeys": unknown_manifest_keys,
             "hooksJson": hooks_json_ok,
             "modelsJson": models_json_ok,
             "catalogLoaded": catalog_ok,

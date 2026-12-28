@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "thinkingLevels": {
     "low": {
       "label": "Low",
@@ -96,7 +96,8 @@
       "supportsThinkingLevels": false,
       "dynamicRouter": true,
       "universalInAntigravity": false,
-      "strengths": "Automatically pairs a frontier planner with a fast executor"
+      "domains": ["research", "math_science", "coding", "writing", "general"],
+      "strengths": "Automatically pairs a frontier planner with a fast executor across complex multi-step tasks"
     },
     {
       "id": "gemini-neon",
@@ -112,7 +113,8 @@
       "supportsThinkingLevels": true,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Deep multi-file reasoning, system architecture, and complex root-cause debugging"
+      "domains": ["math_science", "research", "coding", "writing"],
+      "strengths": "Deep analytical reasoning, strategy & policy analysis, math/logic proofs, and system architecture"
     },
     {
       "id": "gemini-carbon",
@@ -128,7 +130,8 @@
       "supportsThinkingLevels": true,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Balanced frontier coding, multi-function features, refactors, and test suites"
+      "domains": ["writing", "research", "coding", "general"],
+      "strengths": "Balanced writing, research synthesis, structured planning, data analysis, and software engineering"
     },
     {
       "id": "gemini-helium",
@@ -144,7 +147,8 @@
       "supportsThinkingLevels": true,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Lightweight-balanced everyday edits and moderate coding tasks"
+      "domains": ["general", "writing", "coding"],
+      "strengths": "Lightweight-balanced drafting, summaries, everyday tasks, and moderate coding"
     },
     {
       "id": "gemini-hydrogen",
@@ -160,7 +164,8 @@
       "supportsThinkingLevels": true,
       "dynamicRouter": false,
       "universalInAntigravity": true,
-      "strengths": "Fast turnaround, lowest quota footprint, routine edits, formatting, and quick Q&A"
+      "domains": ["general", "writing", "research", "coding"],
+      "strengths": "Fast turnaround and lowest quota usage for quick questions, proofreading, summaries, formatting, and routine edits"
     },
     {
       "id": "gemini-flash-lite",
@@ -175,7 +180,8 @@
       "supportsThinkingLevels": false,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Ultra-fast lookups, boilerplate, and mechanical text transformations"
+      "domains": ["general", "writing", "coding"],
+      "strengths": "Ultra-fast lookups, short rewrites, formatting, and simple transformations"
     },
     {
       "id": "gemini-flash",
@@ -191,7 +197,8 @@
       "supportsThinkingLevels": false,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Fast, low-cost general coding, quick edits, and explanations"
+      "domains": ["general", "writing", "research", "coding"],
+      "strengths": "Fast, low-cost everyday Q&A, drafting, summarizing, and quick coding tasks"
     },
     {
       "id": "gemini-pro",
@@ -207,7 +214,8 @@
       "supportsThinkingLevels": false,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Strong multi-file coding, long-context synthesis, and debugging"
+      "domains": ["research", "writing", "math_science", "coding"],
+      "strengths": "Long-document synthesis, research analysis, structured writing, and coding"
     },
     {
       "id": "claude-haiku",
@@ -222,7 +230,8 @@
       "supportsThinkingLevels": false,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Fast responses, quick edits, and lightweight code generation"
+      "domains": ["writing", "general", "coding"],
+      "strengths": "Crisp quick replies, proofreading, short summaries, and fast edits"
     },
     {
       "id": "claude-sonnet",
@@ -237,7 +246,8 @@
       "supportsThinkingLevels": true,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Balanced daily software engineering, refactoring, and tests"
+      "domains": ["writing", "research", "coding"],
+      "strengths": "Nuanced writing, clear explanations, structured planning, and everyday engineering"
     },
     {
       "id": "claude-opus",
@@ -252,7 +262,8 @@
       "supportsThinkingLevels": true,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Deep architectural reasoning, nuanced multi-file refactors, and hard bugs"
+      "domains": ["writing", "research", "coding", "math_science"],
+      "strengths": "High-nuance writing & strategy, complex synthesis, policy analysis, and deep architecture"
     },
     {
       "id": "openai-mini",
@@ -268,7 +279,8 @@
       "supportsThinkingLevels": false,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Fast, low-cost syntax edits, commit messages, and simple helpers"
+      "domains": ["general", "writing", "coding"],
+      "strengths": "Fast, low-cost everyday questions, short drafts, formatting, and quick helpers"
     },
     {
       "id": "openai-reasoning",
@@ -283,7 +295,8 @@
       "supportsThinkingLevels": true,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Algorithmic reasoning, formal logic, and complex debugging"
+      "domains": ["math_science", "research", "coding"],
+      "strengths": "Math, science, formal logic, quantitative modeling, and complex debugging"
     },
     {
       "id": "openai-balanced",
@@ -298,7 +311,8 @@
       "supportsThinkingLevels": true,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "General-purpose coding, API wiring, and explanations"
+      "domains": ["general", "writing", "research", "coding"],
+      "strengths": "Versatile writing, brainstorming, research summaries, data explanations, and coding"
     },
     {
       "id": "deepseek-reasoner",
@@ -313,7 +327,8 @@
       "supportsThinkingLevels": false,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Deep chain-of-thought reasoning, math, and root-cause analysis"
+      "domains": ["math_science", "coding", "research"],
+      "strengths": "Deep chain-of-thought reasoning for math, logic, analysis, and root-cause problems"
     },
     {
       "id": "deepseek-chat",
@@ -328,7 +343,8 @@
       "supportsThinkingLevels": false,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Cost-efficient general coding and refactors"
+      "domains": ["general", "research", "coding", "writing"],
+      "strengths": "Cost-efficient everyday drafting, analysis, explanations, and coding"
     },
     {
       "id": "qwen-reasoning",
@@ -343,11 +359,12 @@
       "supportsThinkingLevels": false,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Multi-step reasoning and algorithmic problem solving"
+      "domains": ["math_science", "coding", "research"],
+      "strengths": "Multi-step quantitative, logical, and analytical problem solving"
     },
     {
       "id": "qwen-coder",
-      "displayName": "Qwen Coder",
+      "displayName": "Qwen",
       "vendor": "byok",
       "patterns": [
         "\\bqwen\\b"
@@ -358,7 +375,8 @@
       "supportsThinkingLevels": false,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Balanced everyday coding and completions"
+      "domains": ["general", "coding", "writing"],
+      "strengths": "Balanced everyday drafting, structured tasks, and coding"
     },
     {
       "id": "mistral-small",
@@ -374,11 +392,12 @@
       "supportsThinkingLevels": false,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Fast, lightweight edits and quick lookups"
+      "domains": ["general", "writing", "coding"],
+      "strengths": "Fast, lightweight summaries, translations, and quick edits"
     },
     {
       "id": "mistral-codestral",
-      "displayName": "Codestral / Mistral Large",
+      "displayName": "Mistral Large / Codestral",
       "vendor": "byok",
       "patterns": [
         "\\bcodestral\\b",
@@ -390,7 +409,8 @@
       "supportsThinkingLevels": false,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Balanced coding, code generation, and refactoring"
+      "domains": ["writing", "research", "coding", "general"],
+      "strengths": "Balanced multilingual writing, analysis, and software engineering"
     },
     {
       "id": "llama-small",
@@ -405,7 +425,8 @@
       "supportsThinkingLevels": false,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Fast local/BYOK completions, formatting, and quick tasks"
+      "domains": ["general", "writing", "coding"],
+      "strengths": "Fast local/BYOK answers, formatting, and quick everyday tasks"
     },
     {
       "id": "llama-large",
@@ -420,7 +441,8 @@
       "supportsThinkingLevels": false,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "General coding and multi-step implementation"
+      "domains": ["general", "writing", "research", "coding"],
+      "strengths": "General drafting, explanations, brainstorming, and coding"
     },
     {
       "id": "grok",
@@ -435,7 +457,8 @@
       "supportsThinkingLevels": true,
       "dynamicRouter": false,
       "universalInAntigravity": false,
-      "strengths": "Balanced coding, debugging, and reasoning"
+      "domains": ["research", "general", "math_science", "coding"],
+      "strengths": "Balanced research, analysis, reasoning, and coding"
     }
   ]
 }

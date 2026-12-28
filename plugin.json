@@ -1,13 +1,18 @@
 {
   "name": "modelfit",
-  "displayName": "ModelFit — Zero-Cost LLM Fit & Quota Advisor",
+  "displayName": "ModelFit — Right-Size Your LLM for Every Prompt",
   "version": "1.0.0",
+  "author": {
+    "name": "MDMS",
+    "url": "https://github.com/damiththa"
+  },
+  "homepage": "https://github.com/damiththa/ModelFit#readme",
   "repository": "https://github.com/damiththa/ModelFit",
-  "description": "Lightweight (<5ms, zero-token) pre-invocation advisor that checks whether your selected LLM matches your prompt complexity and debugging trajectory, gently nudging when stepping up breaks debugging loops or stepping down saves quota.",
+  "description": "Quiet, zero-cost (<5ms, 0 extra tokens) LLM advisor across writing, research, strategy, math, everyday questions, and coding. Compares prompts against the models in your dropdown and gently nudges only when another model is a clearly better fit.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "/modelfit-check Check which model tier best fits my next prompt",
-    "/modelfit-setup Configure the LLMs currently available in my dropdown",
-    "/modelfit-mode View or adjust ModelFit nudge direction and sensitivity"
+    "/modelfit-check Which model in my dropdown is best for my next prompt?",
+    "/modelfit-setup Configure my available dropdown and custom BYOK models",
+    "/modelfit-mode View or adjust ModelFit nudge sensitivity and direction"
   ]
 }
