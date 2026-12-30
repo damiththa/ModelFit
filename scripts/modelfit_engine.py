@@ -366,6 +366,7 @@ def save_config(updates: Dict[str, Any], config_path: Optional[Path] = None) -> 
     """Persists user configuration updates inside the plugin's own `config.json`."""
     target_path = config_path if config_path is not None else CONFIG_PATH
     cfg = load_config(config_path=target_path)
+    cfg.pop("cooldownTurns", None)
     cfg.update(updates)
     target_path.parent.mkdir(parents=True, exist_ok=True)
     target_path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")

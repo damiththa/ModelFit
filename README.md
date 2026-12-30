@@ -108,7 +108,7 @@ Bringing your own models?
 | :--- | :--- |
 | **`/modelfit-check [prompt]`** | Shows which model in your dropdown is the **#1 best pick** for a prompt (with an optional visual fit card). |
 | **`/modelfit-setup`** | Choose your dropdown preset (Default, Free/Starter, Exact Checklist) or add custom / BYOK models. |
-| **`/modelfit-mode`** | Turn nudges `on` / `off`, choose direction (`both`, `upgrade`, `downgrade`), or adjust sensitivity (`conservative`, `balanced`, `strict`). |
+| **`/modelfit-mode`** | Switch mode (`nudge` / `off`), choose direction (`both`, `upgrade`, `downgrade`), or adjust sensitivity (`conservative`, `balanced`, `strict`). |
 
 ---
 

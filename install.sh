@@ -152,18 +152,25 @@ cp -R "${SCRIPT_DIR}/README.md" "${TARGET_DIR}/"
 if [[ -f "${SCRIPT_DIR}/LICENSE" ]]; then
   cp -R "${SCRIPT_DIR}/LICENSE" "${TARGET_DIR}/"
 fi
+if [[ -f "${SCRIPT_DIR}/CHANGELOG.md" ]]; then
+  cp -R "${SCRIPT_DIR}/CHANGELOG.md" "${TARGET_DIR}/"
+fi
 cp -R "${SCRIPT_DIR}/assets" "${TARGET_DIR}/"
 cp -R "${SCRIPT_DIR}/rules" "${TARGET_DIR}/"
 cp -R "${SCRIPT_DIR}/scripts" "${TARGET_DIR}/"
 cp -R "${SCRIPT_DIR}/skills" "${TARGET_DIR}/"
 
-# Seed default config.json (antigravity-default preset) if not already present
+# Seed default config.json if not already present; otherwise backfill new default keys cleanly
 if [[ "${HAD_EXISTING_CONFIG}" -eq 0 ]]; then
   cp "${SCRIPT_DIR}/config.json" "${TARGET_DIR}/config.json"
 fi
 
 chmod +x "${TARGET_DIR}/scripts/modelfit_engine.py"
 ENGINE_PY="${TARGET_DIR}/scripts/modelfit_engine.py"
+
+if [[ "${HAD_EXISTING_CONFIG}" -eq 1 ]]; then
+  python3 -c 'import sys, pathlib; sys.path.insert(0, str(pathlib.Path(sys.argv[1]).parent)); import modelfit_engine as mf; mf.save_config({}, pathlib.Path(sys.argv[2]))' "${ENGINE_PY}" "${TARGET_DIR}/config.json" >/dev/null 2>&1 || true
+fi
 
 # 6. Optional Interactive Dropdown & BYOK Setup (only in an interactive TTY unless --defaults is passed)
 run_interactive_setup() {

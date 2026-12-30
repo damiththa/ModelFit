@@ -17,10 +17,10 @@ Resolve [modelfit_engine.py](../../scripts/modelfit_engine.py) relative to this 
 ## Settings Reference
 
 - **`mode`**:
-  - `nudge` *(Default)* — Renders a zero-token inline tip (`metadata.user_markdown`) when a clear model mismatch or debugging loop is detected.
+  - `nudge` *(Default)* — Renders a zero-token inline tip (`metadata.user_markdown`) when a clear model mismatch or repeated-error loop is detected.
   - `off` — Disables automatic `PreInvocation` nudges; `/modelfit-check` remains available on demand.
 - **`directions`**:
-  - `both` *(Default)* — Nudges both step-ups (hard tasks / debugging spirals) and step-downs (quota & latency savers on early turns).
+  - `both` *(Default)* — Nudges both step-ups (deep-reasoning tasks / repeated-error loops) and step-downs (quota & latency savers on lightweight first messages).
   - `upgrade` — Only nudges when a stronger model is recommended.
   - `downgrade` — Only nudges when a lighter/faster model can save quota.
 - **`sensitivity`**:

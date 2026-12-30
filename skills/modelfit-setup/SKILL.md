@@ -32,8 +32,8 @@ Resolve [modelfit_engine.py](../../scripts/modelfit_engine.py) relative to this 
      - `Antigravity Free / Starter Dropdown (Gemini Hydrogen variants only)`
    - If they want to **add Custom / BYOK LLMs** (e.g., Claude, GPT, DeepSeek, Qwen, Llama, Mistral, Ollama, or internal enterprise models), ask for the model name(s) and their capability tier:
      - `1` = Fast / Lightweight (`Name:1`)
-     - `2` = Balanced Daily Coding (`Name:2`)
-     - `3` = Deep Reasoning / Frontier (`Name:3`)
+     - `2` = Balanced Everyday Work — Writing, Research, Analysis & Coding (`Name:2`)
+     - `3` = Deep Reasoning & Complex Analysis (`Name:3`)
      *(Built-in families like Claude, GPT, o3, DeepSeek-R1, Qwen, Mistral/Codestral, Llama, and Grok are auto-tiered automatically even without `:1|2|3`.)*
 
 3. **Apply & Verify**:

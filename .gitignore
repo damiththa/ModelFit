@@ -3,6 +3,7 @@ __pycache__/
 .DS_Store
 .learned_models.json
 .modelfit_state.json
+.nudge_feedback.json
 *.vsix
 node_modules/
 dist/
