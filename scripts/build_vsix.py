@@ -93,7 +93,7 @@ def build_vsix_manifest(pkg: Dict[str, Any]) -> str:
 
 def build_content_types_xml() -> str:
     return """<?xml version="1.0" encoding="utf-8"?>
-<Types xmlns="http://schemas.microsoft.com/package/2006/content-types">
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
 \t<Default Extension=".json" ContentType="application/json"/>
 \t<Default Extension=".js" ContentType="application/javascript"/>
 \t<Default Extension=".md" ContentType="text/markdown"/>
