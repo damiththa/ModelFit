@@ -1,149 +1,94 @@
 <div align="center">
-  <img src="assets/logo.svg" alt="ModelFit Logo" width="108" height="108" />
-  <h1>🎯 ModelFit</h1>
-  <p><strong>Pick the right AI model for every prompt — across writing, research, math, everyday questions, and coding.</strong></p>
-  <p><em>Quiet by default &middot; Runs locally in <code>&lt;5ms</code> &middot; Costs <strong>$0</strong> and <strong>0 extra LLM tokens</strong>.</em></p>
+  <img src="assets/logo.png" alt="ModelFit Logo" width="108" height="108" />
+  <h1>🎯 ModelFit for VS Code</h1>
+  <p><strong>Pick the right AI model in your VS Code dropdown for every prompt — across writing, research, strategy, math, everyday questions, and coding.</strong></p>
+  <p><em>Quiet sidekick &middot; Never hijacks Copilot Agent mode &middot; Runs locally in <code>&lt;5ms</code> &middot; Costs <strong>$0</strong> and <strong>0 extra LLM tokens</strong>.</em></p>
 </div>
 
 ---
 
-## 👋 Why ModelFit Exists
+## 👋 Why ModelFit?
 
-Today's AI dropdowns give you everything from fast, lightweight models (**Gemini Hydrogen**, **Flash**, **Haiku**, **Mini**) to balanced all-rounders (**Gemini Carbon**, **Sonnet**, **GPT-4o**) and heavy deep-thinking models (**Gemini Neon**, **Claude Opus**, **o3**, **DeepSeek R1**, **Orchestrator**).
+VS Code's model picker gives you fast lightweight models (**GPT-4o mini**, **Claude Haiku**, **Gemini Flash**), balanced daily drivers (**Claude Sonnet**, **GPT-4o**, **Gemini Pro**), and heavy deep-thinking models (**Claude Opus**, **o3**, **DeepSeek R1**, **Gemini Neon**).
 
-It's easy to leave the wrong model selected without noticing:
-- **Using a sledgehammer on a thumbtack:** You used a heavy reasoning model earlier, forgot to switch back, and now you're burning slow frontier quota just to **fix grammar in an email**, **translate a sentence**, or **draft a commit message**.
-- **Underpowering a hard problem:** You're on a fast lightweight model while trying to **evaluate business strategy trade-offs**, **review legal contract risks**, **prove a math theorem**, or **untangle a repeated error loop**.
+It's easy to leave the wrong model selected:
+- **Overpaying quota & speed** when you leave a frontier reasoning model on for a quick email reply, grammar fix, unit conversion, or commit message.
+- **Getting stuck on hard problems** when you leave a lightweight model selected for math proofs, legal/policy review, strategic trade-offs, or debugging loops.
 
-**ModelFit** quietly checks your prompt against **only the models available in your dropdown**. Most of the time it stays completely out of your way—and when another model is clearly a better choice, it gives you a friendly one-line nudge.
+**ModelFit** reads your **live VS Code dropdown automatically** (`vscode.lm.selectChatModels()`), stays **completely silent** on everyday prompts, and gently nudges only when another model in your picker is clearly better.
 
 ---
 
-## ✨ What a Nudge Looks Like (Across Different Areas)
+## 🧠 How It Works (Combined Passive Hook + Instant Turn-1 Check)
 
-ModelFit works for **any topic**—not just programming:
+![ModelFit for VS Code Architecture](assets/how-it-works-diagram.png)
 
-| Area | Example Prompt | Active Model | What You See |
+1. **Passive Nudges Inside Normal Copilot Chat *(1-Click Global Setup)*:**
+   - Run **`ModelFit: Enable Passive Copilot Chat Nudges`** (or click **Enable Passive Nudges** on install).
+   - ModelFit registers a global `UserPromptSubmit` hook in your VS Code User Settings (`chat.hookFilesLocations`)—**never touching `.github/hooks/` in your repositories**.
+   - You keep typing normally in full Copilot Agent mode. When a clear mismatch is detected, ModelFit displays a friendly 1-line inline banner at **0 extra tokens**:
+     > `🎯 ModelFit · Seems like you're drafting a commit message — GPT-4o mini is lighter and faster for that.`
+     > `🎯 ModelFit · Seems like you're working through a math or logic proof — o3 is a stronger fit for that.`
+2. **Instant Turn-1 Pre-Flight Check *(Works Anywhere, Even Without Hooks)*:**
+   - Press **`Cmd+Alt+M`** (`Ctrl+Alt+M` on Windows/Linux), click **`🎯 ModelFit`** in the Status Bar, reference **`#modelfit`**, or ask **`@modelfit /check <prompt>`**.
+   - Shows the **#1 Best Pick in your live dropdown** inside a native theme-aware Fit Card—at **0 tokens** and without ever replacing Copilot.
+
+---
+
+## ✨ Works Across All Areas (Not Just Coding)
+
+| Area | Example Prompt | Active Model | ModelFit Behavior |
 | :--- | :--- | :--- | :--- |
-| **Writing & Email** | *"Write a quick reply thanking Sarah for sending the meeting notes"* | Gemini Neon (High) | `🎯 ModelFit · Seems like you're drafting a quick message — Gemini Hydrogen (Medium) is lighter and faster for that.` |
-| **Strategy & Business** | *"Build a decision framework evaluating strategic trade-offs and unit economics for entering the EU market"* | Gemini Hydrogen (Low) | `🎯 ModelFit · Seems like you're evaluating strategy and trade-offs — Gemini Neon (Medium) is a stronger fit for that.` |
-| **Math & Science** | *"Prove by induction that the sum of the first n odd integers equals n^2"* | Gemini Hydrogen (Low) | `🎯 ModelFit · Seems like you're working through a math or logic proof — Gemini Neon (Medium) is a stronger fit for that.` |
-| **Legal & Policy** | *"Review this indemnification contract clause for liability exposure and regulatory compliance risks"* | Gemini Hydrogen (Low) | `🎯 ModelFit · Seems like you're reviewing legal or policy nuances — Claude Opus (Medium) / Gemini Neon (Medium) is a stronger fit for that.` |
-| **Everyday Lookups** | *"Convert 75 miles to kilometers"* | Claude Opus (Medium) | `🎯 ModelFit · Seems like you're doing a quick unit conversion — Gemini Hydrogen (Medium) is lighter and faster for that.` |
-| **Coding & Systems** | *"Write a git commit message for fixing a typo in README.md"* | Gemini Neon (High) | `🎯 ModelFit · Seems like you're drafting a commit message — Gemini Hydrogen (Medium) is lighter and faster for that.` |
-| **Normal Everyday Work** | *"Draft a blog post on remote teamwork"*, *"Compare Notion vs Linear"*, *"Build a webhook handler"* | *Any reasonable model* | **Nothing at all** *(quiet by default)* |
-
-> **Want to ask directly before sending a big prompt?** Run **`/modelfit-check <your prompt>`** anytime to see the **#1 best pick in your dropdown** for that exact topic and depth.
+| **Writing & Email** | *"Write a quick reply thanking Sarah for sending the meeting notes"* | Claude Opus | Gently nudges to a lighter Tier 1 model in your dropdown |
+| **Strategy & Business** | *"Build a decision framework evaluating strategic trade-offs and unit economics"* | GPT-4o mini | Gently nudges to a Tier 3 reasoning model in your dropdown |
+| **Math & Science** | *"Prove by induction that the sum of the first n odd integers equals n^2"* | GPT-4o mini | Gently nudges to `o3` / `Gemini Neon` / `DeepSeek R1` |
+| **Legal & Policy** | *"Review this indemnification contract clause for liability exposure"* | Claude Haiku | Gently nudges to `Claude Opus` / Tier 3 model |
+| **Everyday Lookups** | *"Convert 75 miles to kilometers"* | Claude Opus | Gently nudges to a fast Tier 1 model |
+| **Coding & Systems** | *"Write a git commit message for fixing a typo in README.md"* | Claude Opus | Gently nudges to a fast Tier 1 model |
+| **Everyday Work** | *"Draft a blog post"*, *"Compare Notion vs Linear"*, *"Refactor to DI"* | *Any reasonable model* | **Completely silent** *(quiet by default)* |
 
 ---
 
-## 🤫 Quiet by Default (Never Nags You)
+## 🤫 Quiet by Default &amp; 100% Private
 
-ModelFit is built to feel like a helpful nudge, never a lecture:
-- **Stays silent on everyday prompts:** Normal writing, brainstorming, research, and coding run with zero interruption.
-- **Per-chat limit:** Shows at most **2 nudges per conversation**. Once nudged, it stays quiet unless you switch models (plus one rescue if you get stuck on repeated errors).
-- **Learns your habits:** Ignore the same kind of nudge **3 times** and ModelFit automatically snoozes it for **7 days**.
-- **Respects dynamic routers:** Stays completely silent when **`Auto`** or **`Orchestrator`** is selected.
-- **Protects prompt caches:** Quota-saver nudges only appear on the **first message** of a new chat, so you aren't pushed to switch models mid-conversation.
-
----
-
-## 🔒 Zero Cost, Zero Extra Tokens &amp; 100% Private
-
-```mermaid
-flowchart LR
-    A["👤 Your Prompt +\nSelected Model"] --> B["⚡ Local ModelFit Check (<5ms)\n100% On-Device Python · No Internet"]
-    B -->|"Already a Good Fit"| C["🟢 Silent Pass-Through"]
-    B -->|"Clear Better Choice"| D["🎯 Friendly 1-Line UI Tip\n(0 Tokens Sent to AI)"]
-    C --> E["🧠 Your Chosen AI Responds Normally"]
-    D --> E
-```
-
-- **No extra AI calls or API keys:** Runs 100% locally on your computer in under `5ms` using standard Python.
-- **Zero tokens used:** Uses Antigravity's `metadata.user_markdown` banner (`systemMessage: ""`), meaning **you see the tip, while the AI receives 0 extra tokens**.
-- **Complete privacy:** Zero network code, zero telemetry—your prompts never leave your machine.
+- **Never nags:** Silent on normal everyday work, `Auto` mode, slash commands, and short replies (*"yes"*, *"looks good"*, *"proceed"*).
+- **Per-chat budget:** At most **2 nudges per chat** (plus one rescue if repeated errors occur).
+- **Learns your habits:** Ignore the same nudge type **3 times** and ModelFit automatically snoozes it for **7 days** (reset anytime via `ModelFit: Reset Learned 7-Day Nudge Snoozes`).
+- **Zero network calls & zero external dependencies:** Runs 100% locally in `<5ms`—no API keys, no telemetry, no prompts ever leave your machine.
+- **Compatible across editors:** Gracefully degrades on Open VSX / VS Code forks (Cursor, Windsurf, Antigravity IDE) even when `vscode.lm` or Copilot Chat hooks aren't present.
 
 ---
 
-## 🚀 Quick Install (Google Antigravity)
+## ⌨️ Commands &amp; Shortcuts
 
-**Requirement:** **Python 3.9 or newer** (pre-installed on macOS/Linux; compatible through Python 3.14+). **Zero `pip` packages or Node.js required.**
-
-```bash
-git clone https://github.com/damiththa/ModelFit.git
-cd ModelFit
-
-# Install globally — press Enter to use the Default Antigravity Dropdown,
-# or pick an option to add your own custom / BYOK models right away:
-./install.sh
-```
-
-Other handy install options:
-```bash
-./install.sh --defaults                 # Non-interactive install with default dropdown
-./install.sh --setup                    # Re-run the dropdown & BYOK setup wizard anytime
-./install.sh --workspace /path/to/repo  # Install for a specific project/team repo
-./install.sh --check                    # Verify Python 3.9+ requirements only
-```
-
----
-
-## 🗂️ Works With Your Dropdown &amp; Custom / BYOK Models
-
-Out of the box, ModelFit starts with the **Default Antigravity Dropdown** (`Gemini Hydrogen`, `Gemini Helium`, `Gemini Carbon`, `Gemini Neon`, `Orchestrator`) and automatically learns new models you use.
-
-Bringing your own models?
-- **Recognized automatically:** `Claude Haiku / Sonnet / Opus`, `GPT-4o / Mini / o1 / o3 / o4`, `Gemini Flash-Lite / Flash / Pro`, `DeepSeek V3 / R1`, `Qwen / QwQ`, `Mistral / Codestral`, `Llama`, and `Grok`.
-- **Any custom, local Ollama, or company LLM:** Tag its tier (`:1` Fast/Light, `:2` Balanced, `:3` Deep Reasoning) during `./install.sh`, via `/modelfit-setup`, or from the terminal:
-  ```bash
-  python3 ~/.gemini/config/plugins/modelfit/scripts/modelfit_engine.py \
-    --add-custom-model "Company-Writer:2, Local-Fast-7B:1, Deep-Analyst:3"
-  ```
-
----
-
-## 💬 Slash Commands Inside Antigravity
-
-| Command | What It Does |
+| Command / Shortcut | What It Does |
 | :--- | :--- |
-| **`/modelfit-check [prompt]`** | Shows which model in your dropdown is the **#1 best pick** for a prompt (with an optional visual fit card). |
-| **`/modelfit-setup`** | Choose your dropdown preset (Default, Free/Starter, Exact Checklist) or add custom / BYOK models. |
-| **`/modelfit-mode`** | Switch mode (`nudge` / `off`), choose direction (`both`, `upgrade`, `downgrade`), or adjust sensitivity (`conservative`, `balanced`, `strict`). |
+| **`Cmd+Alt+M`** / **`Ctrl+Alt+M`** | **Check Best Model for Prompt** — instant 0-token Fit Card against your live dropdown |
+| **`Cmd+Alt+Shift+M`** | **Open Dropdown Fit Card** side panel |
+| **`@modelfit /check <prompt>`** | Read-only advisor inside VS Code Chat (never hijacks Copilot Agent mode) |
+| **`#modelfit`** | Language Model Tool returning the best dropdown pick as structured JSON |
+| **`ModelFit: Enable Passive Copilot Chat Nudges`** | 1-click global `UserPromptSubmit` hook setup via `chat.hookFilesLocations` |
+| **`ModelFit: Add Custom / BYOK Models...`** | Register local Ollama or custom models with `:1` (Fast), `:2` (Balanced), `:3` (Deep) |
+| **`ModelFit: Run Health Check (--doctor)`** | Inspect live dropdown count, passive hook status, and active settings |
 
 ---
 
-## 🛠️ Terminal Commands (Optional)
+## ⚙️ Settings
 
-```bash
-# Check installation & Marketplace manifest health
-python3 scripts/modelfit_engine.py --doctor
-
-# View active settings, custom BYOK models, and active dropdown pool
-python3 scripts/modelfit_engine.py --status
-
-# Test how any prompt scores against a model
-python3 scripts/modelfit_engine.py \
-  --analyze "Evaluate strategic trade-offs and unit economics for a B2B subscription launch" \
-  --model "Gemini Hydrogen (Low)"
-
-# Reset any 7-day snoozed nudges
-python3 scripts/modelfit_engine.py --reset-snoozes
-
-# Run the automated test suite
-python3 -m unittest discover -s tests -v
-```
+Configure in VS Code Settings (`Settings → Extensions → ModelFit`):
+- `modelfit.mode`: `"nudge"` *(default)* or `"off"`
+- `modelfit.directions`: `"both"` *(default)*, `"upgrade"`, or `"downgrade"`
+- `modelfit.sensitivity`: `"balanced"` *(default, quiet)*, `"conservative"`, or `"strict"`
+- `modelfit.maxNudgesPerConversation`: `2` *(default)*
+- `modelfit.snoozeAfterIgnored`: `3` *(default)* · `modelfit.snoozeDays`: `7` *(default)*
+- `modelfit.customModels`: e.g. `{ "DeepSeek-R1": { "tier": 3 }, "Local-Ollama-7B": { "tier": 1 } }`
 
 ---
 
-## 🌿 Repository Branches
+## 🌿 Multi-Platform Repository
 
-| Branch | Platform | Status |
-| :--- | :--- | :--- |
-| **`main`** | Primary release branch &amp; documentation | ✅ Active (`v1.0.0`) |
-| **`antigravity-extension`** | Google Antigravity native plugin | ✅ Ready for Antigravity Marketplace (`v1.0.0`) |
-| **`vscode-extension`** | VS Code extension (`vscode.lm` live dropdown sync + `@modelfit`) | 🚧 Phase 2 |
-
----
+- **`main` / `antigravity-extension`:** Google Antigravity native plugin (`v1.0.0`)
+- **`vscode-extension`:** VS Code / Open VSX extension (`v1.0.0`)
 
 ## 📄 License
 [MIT](LICENSE)

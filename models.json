@@ -88,6 +88,7 @@
       "vendor": "antigravity",
       "patterns": [
         "^auto$",
+        "^copilot[-_\\s]*auto$",
         "\\borchestrator\\b"
       ],
       "baseTier": 3,
@@ -270,7 +271,7 @@
       "displayName": "GPT Mini",
       "vendor": "openai",
       "patterns": [
-        "gpt[-_\\s]*[\\w.]*mini",
+        "gpt[-_\\s]*[\\w.-]*(?:mini|nano)",
         "\\b4o[-_\\s]*mini\\b"
       ],
       "baseTier": 1,

@@ -1,0 +1,15 @@
+.git/**
+.gitignore
+.DS_Store
+__pycache__/**
+*.py[cod]
+*.vsix
+plugin.json
+hooks.json
+config.json
+install.sh
+rules/**
+skills/**
+scripts/**
+tests/**
+assets/how-it-works-diagram.svg

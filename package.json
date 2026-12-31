@@ -1,0 +1,219 @@
+{
+  "name": "modelfit",
+  "displayName": "ModelFit — Right-Size Your LLM for Every Prompt",
+  "description": "Quiet, zero-cost (<5ms, 0 extra tokens) LLM advisor for VS Code & Copilot across writing, research, strategy, math, everyday questions, and coding. Reads your live model dropdown automatically and gently nudges only when another model is clearly better.",
+  "version": "1.0.0",
+  "publisher": "MDMS",
+  "license": "MIT",
+  "icon": "assets/logo.png",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "AI",
+    "Chat",
+    "Other"
+  ],
+  "keywords": [
+    "ai",
+    "llm",
+    "copilot",
+    "model-selection",
+    "quota",
+    "chat-hooks",
+    "byok",
+    "productivity",
+    "modelfit"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/damiththa/ModelFit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/damiththa/ModelFit/issues"
+  },
+  "homepage": "https://github.com/damiththa/ModelFit/tree/vscode-extension#readme",
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "chatParticipants": [
+      {
+        "id": "modelfit.participant",
+        "name": "modelfit",
+        "fullName": "🎯 ModelFit Advisor",
+        "description": "Read-only, zero-token advisor that picks the best model in your live VS Code dropdown for any prompt",
+        "isSticky": false,
+        "commands": [
+          {
+            "name": "check",
+            "description": "Find the #1 best model in your dropdown for a prompt (0 extra tokens)"
+          },
+          {
+            "name": "setup",
+            "description": "View live dropdown models, add custom BYOK tiers, or enable passive Copilot nudges"
+          },
+          {
+            "name": "mode",
+            "description": "View or adjust ModelFit mode, direction, and sensitivity"
+          },
+          {
+            "name": "doctor",
+            "description": "Run ModelFit VS Code environment and hook health check"
+          }
+        ]
+      }
+    ],
+    "languageModelTools": [
+      {
+        "name": "modelfit_check",
+        "displayName": "ModelFit Dropdown Advisor",
+        "toolReferenceName": "modelfit",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(dashboard)",
+        "modelDescription": "Evaluates a user prompt across writing, research, strategy, math, everyday questions, and coding against the user's live VS Code model dropdown in <5ms locally, returning the best-fit model and reasoning.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "draftPrompt": {
+              "type": "string",
+              "description": "The prompt to evaluate against the user's available models."
+            }
+          },
+          "required": [
+            "draftPrompt"
+          ]
+        }
+      }
+    ],
+    "commands": [
+      {
+        "command": "modelfit.checkPrompt",
+        "title": "Check Best Model for Prompt...",
+        "category": "🎯 ModelFit"
+      },
+      {
+        "command": "modelfit.openFitCard",
+        "title": "Open Dropdown Fit Card",
+        "category": "🎯 ModelFit"
+      },
+      {
+        "command": "modelfit.enablePassiveHooks",
+        "title": "Enable Passive Copilot Chat Nudges (Global Hook)",
+        "category": "🎯 ModelFit"
+      },
+      {
+        "command": "modelfit.disablePassiveHooks",
+        "title": "Disable Passive Copilot Chat Nudges",
+        "category": "🎯 ModelFit"
+      },
+      {
+        "command": "modelfit.configureMode",
+        "title": "Switch Mode / Sensitivity",
+        "category": "🎯 ModelFit"
+      },
+      {
+        "command": "modelfit.configureCustomModels",
+        "title": "Add Custom / BYOK Models...",
+        "category": "🎯 ModelFit"
+      },
+      {
+        "command": "modelfit.resetSnoozes",
+        "title": "Reset Learned 7-Day Nudge Snoozes",
+        "category": "🎯 ModelFit"
+      },
+      {
+        "command": "modelfit.runDoctor",
+        "title": "Run Health Check (--doctor)",
+        "category": "🎯 ModelFit"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "modelfit.checkPrompt",
+        "key": "ctrl+alt+m",
+        "mac": "cmd+alt+m"
+      },
+      {
+        "command": "modelfit.openFitCard",
+        "key": "ctrl+alt+shift+m",
+        "mac": "cmd+alt+shift+m"
+      }
+    ],
+    "configuration": {
+      "title": "🎯 ModelFit — Zero-Cost LLM Fit Advisor",
+      "properties": {
+        "modelfit.mode": {
+          "type": "string",
+          "enum": [
+            "nudge",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Quiet by default; shows a friendly 1-line tip only on clear model mismatches or repeated error loops.",
+            "Disables passive nudges while keeping Cmd+Alt+M and @modelfit /check available on demand."
+          ],
+          "default": "nudge",
+          "description": "Operating mode for passive ModelFit nudges."
+        },
+        "modelfit.directions": {
+          "type": "string",
+          "enum": [
+            "both",
+            "upgrade",
+            "downgrade"
+          ],
+          "default": "both",
+          "description": "Whether ModelFit nudges step-ups (hard tasks/loops), step-downs (quota/speed savers), or both."
+        },
+        "modelfit.sensitivity": {
+          "type": "string",
+          "enum": [
+            "balanced",
+            "conservative",
+            "strict"
+          ],
+          "enumDescriptions": [
+            "Quiet by default (recommended): stays silent on everyday tasks and only nudges clear-cut mismatches.",
+            "Only nudges to rescue repeated-error loops and extreme frontier overkill.",
+            "Tighter capability and quota matching across turns."
+          ],
+          "default": "balanced",
+          "description": "How selective ModelFit is before showing a nudge."
+        },
+        "modelfit.maxNudgesPerConversation": {
+          "type": "number",
+          "default": 2,
+          "minimum": 1,
+          "maximum": 10,
+          "description": "Maximum number of passive nudges shown in a single chat session."
+        },
+        "modelfit.snoozeAfterIgnored": {
+          "type": "number",
+          "default": 3,
+          "minimum": 1,
+          "maximum": 10,
+          "description": "Automatically snooze a nudge type after you ignore it this many times."
+        },
+        "modelfit.snoozeDays": {
+          "type": "number",
+          "default": 7,
+          "minimum": 1,
+          "maximum": 60,
+          "description": "How many days to snooze a nudge type after it is ignored."
+        },
+        "modelfit.spiralEscalation": {
+          "type": "boolean",
+          "default": true,
+          "description": "Escalate to a stronger reasoning model when repeated consecutive errors are detected."
+        },
+        "modelfit.customModels": {
+          "type": "object",
+          "default": {},
+          "description": "Optional custom / BYOK model tier overrides, e.g. { \"DeepSeek-R1\": { \"tier\": 3 }, \"Local-Ollama-7B\": { \"tier\": 1 } }."
+        }
+      }
+    }
+  }
+}

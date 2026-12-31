@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 540" width="700" height="270">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1120" />
+      <stop offset="100%" stop-color="#111827" />
+    </linearGradient>
+    <linearGradient id="accentA" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#818cf8" />
+    </linearGradient>
+    <linearGradient id="accentB" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1400" height="540" rx="20" fill="url(#bg)" />
+  <rect x="20" y="20" width="1360" height="500" rx="16" fill="none" stroke="#1e293b" stroke-width="2" />
+
+  <!-- Title -->
+  <text x="60" y="76" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="30" font-weight="700" fill="#f8fafc">ModelFit for VS Code — Zero-Cost, Quiet Sidekick Architecture</text>
+  <text x="60" y="108" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="17" fill="#94a3b8">100% Local On-Device (&lt;5ms) · 0 Extra LLM Tokens · Works Across Writing, Research, Strategy, Math &amp; Coding</text>
+
+  <!-- Card 1: Live Dropdown Discovery -->
+  <rect x="60" y="145" width="380" height="330" rx="14" fill="#162033" stroke="#334155" stroke-width="2" />
+  <rect x="60" y="145" width="380" height="8" rx="4" fill="url(#accentB)" />
+  <text x="88" y="192" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="21" font-weight="700" fill="#f8fafc">1. Live Dropdown Sync</text>
+  <text x="88" y="222" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="15" fill="#94a3b8">Reads vscode.lm.selectChatModels()</text>
+  <rect x="88" y="246" width="324" height="104" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5" />
+  <text x="106" y="274" font-family="ui-monospace, Menlo, monospace" font-size="14" fill="#38bdf8">• GitHub Copilot models</text>
+  <text x="106" y="300" font-family="ui-monospace, Menlo, monospace" font-size="14" fill="#34d399">• BYOK (Claude, Gemini, o3, R1)</text>
+  <text x="106" y="326" font-family="ui-monospace, Menlo, monospace" font-size="14" fill="#c084fc">• Custom / Ollama (:1 :2 :3)</text>
+  <text x="88" y="382" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="15" fill="#cbd5e1">Cached locally at ~/.modelfit/</text>
+  <text x="88" y="408" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="15" fill="#cbd5e1">Auto-updates when your picker changes.</text>
+  <text x="88" y="446" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="#34d399">Zero manual dropdown setup required</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="448" y1="310" x2="496" y2="310" stroke="#475569" stroke-width="3" />
+  <polygon points="496,302 512,310 496,318" fill="#38bdf8" />
+
+  <!-- Card 2: Solution A Passive Copilot Hook -->
+  <rect x="520" y="145" width="400" height="330" rx="14" fill="#162033" stroke="#334155" stroke-width="2" />
+  <rect x="520" y="145" width="400" height="8" rx="4" fill="url(#accentA)" />
+  <text x="548" y="192" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="21" font-weight="700" fill="#f8fafc">2. Passive Copilot Nudges</text>
+  <text x="548" y="222" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="15" fill="#94a3b8">Global UserPromptSubmit Hook (&lt;5ms)</text>
+  <rect x="548" y="246" width="344" height="104" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5" />
+  <text x="566" y="274" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="#34d399">Good fit / Everyday work:</text>
+  <text x="566" y="296" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#94a3b8">{"continue": true}  (Silent)</text>
+  <text x="566" y="324" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="#fbbf24">Clear mismatch only:</text>
+  <text x="566" y="343" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="13" fill="#e2e8f0">1-line inline systemMessage tip</text>
+  <text x="548" y="382" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="15" fill="#cbd5e1">Never hijacks Copilot Agent mode.</text>
+  <text x="548" y="408" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="15" fill="#cbd5e1">Max 2 nudges/chat · 7-day snooze learning.</text>
+  <text x="548" y="446" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="#38bdf8">1-click global setup · Zero .github/ clutter</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="928" y1="310" x2="976" y2="310" stroke="#475569" stroke-width="3" />
+  <polygon points="976,302 992,310 976,318" fill="#a78bfa" />
+
+  <!-- Card 3: Solution B Instant Turn-1 Pre-Check -->
+  <rect x="1000" y="145" width="340" height="330" rx="14" fill="#162033" stroke="#334155" stroke-width="2" />
+  <rect x="1000" y="145" width="340" height="8" rx="4" fill="#a78bfa" />
+  <text x="1028" y="192" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="21" font-weight="700" fill="#f8fafc">3. Instant Turn-1 Check</text>
+  <text x="1028" y="222" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="15" fill="#94a3b8">On-Demand Advisor (0 Tokens)</text>
+  <rect x="1028" y="246" width="284" height="104" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5" />
+  <text x="1046" y="274" font-family="ui-monospace, Menlo, monospace" font-size="14" fill="#e2e8f0">Cmd+Alt+M   Quick Check</text>
+  <text x="1046" y="300" font-family="ui-monospace, Menlo, monospace" font-size="14" fill="#e2e8f0">#modelfit   Chat Tool</text>
+  <text x="1046" y="326" font-family="ui-monospace, Menlo, monospace" font-size="14" fill="#e2e8f0">@modelfit   Read-Only Tip</text>
+  <text x="1028" y="382" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="15" fill="#cbd5e1">Shows #1 Best Pick for any</text>
+  <text x="1028" y="408" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="15" fill="#cbd5e1">prompt before you spend quota.</text>
+  <text x="1028" y="446" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="#c084fc">Works even if hooks are disabled</text>
+</svg>

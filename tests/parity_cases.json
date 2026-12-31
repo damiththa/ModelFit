@@ -1,0 +1,113 @@
+{
+  "schemaVersion": "1.0.0",
+  "description": "Shared cross-engine test fixtures verified by both Python (Antigravity) and Node.js (VS Code).",
+  "cases": [
+    {
+      "id": "coding-commit-downgrade",
+      "prompt": "Write a git commit message for fixing a typo in README.md",
+      "activeModel": "Claude Opus (Medium)",
+      "pool": ["GPT-4o Mini", "Claude Sonnet", "Claude Opus (Medium)"],
+      "expectedTier": 1,
+      "expectedDomain": "coding",
+      "expectedShouldNudge": true,
+      "expectedDirection": "downgrade",
+      "expectedModelContains": "GPT Mini"
+    },
+    {
+      "id": "writing-quick-reply-downgrade",
+      "prompt": "Write a quick reply thanking Sarah for sending the meeting notes",
+      "activeModel": "Gemini Neon (High)",
+      "pool": ["Gemini Hydrogen (Medium)", "Gemini Carbon (Medium)", "Gemini Neon (High)"],
+      "expectedTier": 1,
+      "expectedDomain": "writing",
+      "expectedShouldNudge": true,
+      "expectedDirection": "downgrade",
+      "expectedModelContains": "Gemini Hydrogen"
+    },
+    {
+      "id": "unit-conversion-downgrade",
+      "prompt": "Convert 75 miles to kilometers",
+      "activeModel": "Claude Opus (Medium)",
+      "pool": ["Claude Haiku", "Claude Sonnet", "Claude Opus (Medium)"],
+      "expectedTier": 1,
+      "expectedDomain": "math_science",
+      "expectedShouldNudge": true,
+      "expectedDirection": "downgrade",
+      "expectedModelContains": "Claude Haiku"
+    },
+    {
+      "id": "everyday-blog-quiet",
+      "prompt": "Write a blog post about remote team communication habits",
+      "activeModel": "GPT-4o",
+      "pool": ["GPT-4o Mini", "GPT-4o", "Claude Opus (Medium)"],
+      "expectedTier": 2,
+      "expectedDomain": "writing",
+      "expectedShouldNudge": false,
+      "expectedDirection": "none"
+    },
+    {
+      "id": "everyday-refactor-di-quiet",
+      "prompt": "Refactor the user service to use dependency injection",
+      "activeModel": "GPT-4o Mini",
+      "pool": ["GPT-4o Mini", "Claude Sonnet", "Claude Opus (Medium)"],
+      "expectedTier": 2,
+      "expectedDomain": "coding",
+      "expectedShouldNudge": false,
+      "expectedDirection": "none"
+    },
+    {
+      "id": "everyday-plan-comparison-quiet",
+      "prompt": "Compare and contrast Notion and Linear with pros and cons for a 20-person team",
+      "activeModel": "Claude Haiku",
+      "pool": ["Claude Haiku", "Claude Sonnet", "Claude Opus (Medium)"],
+      "expectedTier": 2,
+      "expectedDomain": "research",
+      "expectedShouldNudge": false,
+      "expectedDirection": "none"
+    },
+    {
+      "id": "math-proof-upgrade",
+      "prompt": "Prove by induction that the sum of the first n odd integers equals n^2 and show every formal step",
+      "activeModel": "GPT-4o Mini",
+      "pool": ["GPT-4o Mini", "GPT-4o", "o3", "Claude Opus (Medium)"],
+      "expectedTier": 3,
+      "expectedDomain": "math_science",
+      "expectedShouldNudge": true,
+      "expectedDirection": "upgrade",
+      "expectedModelContains": "OpenAI Reasoning"
+    },
+    {
+      "id": "legal-policy-upgrade-domain-pick",
+      "prompt": "Review this indemnification contract clause for liability exposure and regulatory compliance risk",
+      "activeModel": "Claude Haiku",
+      "pool": ["Claude Haiku", "Gemini Neon (Medium)", "Claude Opus (Medium)"],
+      "expectedTier": 3,
+      "expectedDomain": "writing",
+      "expectedShouldNudge": true,
+      "expectedDirection": "upgrade",
+      "expectedModelContains": "Claude Opus"
+    },
+    {
+      "id": "strategy-tradeoffs-upgrade",
+      "prompt": "Build a decision framework evaluating strategic trade-offs and unit economics for entering the EU market",
+      "activeModel": "Gemini Hydrogen (Low)",
+      "pool": ["Gemini Hydrogen (Low)", "Gemini Carbon (Medium)", "Gemini Neon (Medium)"],
+      "expectedTier": 3,
+      "expectedDomain": "research",
+      "expectedShouldNudge": true,
+      "expectedDirection": "upgrade",
+      "expectedModelContains": "Gemini Neon"
+    },
+    {
+      "id": "concurrency-deadlock-upgrade",
+      "prompt": "Design a distributed lock-free state machine across worker.py, queue.py, and auth.py and debug the intermittent mutex deadlock race condition",
+      "activeModel": "GPT-4o Mini",
+      "pool": ["GPT-4o Mini", "Claude Sonnet", "o3"],
+      "expectedTier": 3,
+      "expectedDomain": "coding",
+      "expectedShouldNudge": true,
+      "expectedDirection": "upgrade",
+      "expectedModelContains": "OpenAI Reasoning"
+    }
+  ]
+}

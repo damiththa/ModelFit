@@ -1,22 +1,19 @@
 # Changelog
 
-All notable changes to **ModelFit** will be documented in this file.
+All notable changes to **ModelFit for VS Code** will be documented in this file.
 
-## [1.0.0] - 2026-12-28
+## [1.0.0] - 2026-12-31
 
 ### Added
-- **Zero-Token Pre-Invocation Advisor (`hooks.json` + `scripts/modelfit_engine.py`)**:
-  - Runs locally in `<5ms` using Python 3.9+ standard library only (zero external packages, zero network calls).
-  - Renders non-blocking inline banners via Antigravity's `metadata.user_markdown` (`systemMessage: ""`) so **0 extra tokens** are sent to the host LLM.
-- **General Multi-Domain Intelligence (Beyond Coding)**:
-  - Evaluates prompts across **Writing & Communication**, **Research, Strategy & Business**, **Math, Science & Data**, **General & Everyday**, and **Software & Technical** work.
-  - Domain-specialty tie-breaking picks the best-fit model in your dropdown for the specific type of prompt.
-- **Quiet-by-Default Restraint**:
-  - Stays silent on everyday balanced prompts, `Auto` / `Orchestrator` modes, short confirmations, and mid-turn tool calls (`invocationNum > 0`).
-  - Built-in per-conversation nudge budget (max 2 nudges per chat) and automatic 7-day snooze after a nudge type is ignored 3 times.
-- **Out-of-the-Box Dropdown Preset + Custom / BYOK LLM Support**:
-  - Ships with `antigravity-default` ready on Day 1, interactive install-time setup (`./install.sh`), and support for custom/BYOK models (`ModelName:1|2|3`).
-- **Slash Commands**:
-  - `/modelfit-check` — Find the #1 best model in your dropdown for any prompt with an interactive visual fit card.
-  - `/modelfit-setup` — Customize your available dropdown models or add custom/BYOK LLMs.
-  - `/modelfit-mode` — Configure nudge mode, direction, and sensitivity.
+- **Live VS Code Dropdown Discovery (`src/extension.js`):**
+  - Lazily reads the user's real dropdown models via `vscode.lm.selectChatModels()` on user interaction (zero startup consent dialogs) and auto-syncs changes via `onDidChangeChatModels`.
+  - Supports custom / BYOK model tier overrides via `modelfit.customModels` (`:1` Fast, `:2` Balanced, `:3` Deep Reasoning).
+- **Passive Copilot Chat Nudges (`src/hookRunner.js` — Solution A):**
+  - 1-click global registration via VS Code's `chat.hookFilesLocations` user setting (no `.github/hooks/` clutter in project repos).
+  - Fail-open `<5ms` `UserPromptSubmit` hook delivering friendly 1-line inline `systemMessage` tips at **0 extra LLM tokens** without replacing Copilot Agent mode.
+- **Instant Turn-1 Pre-Flight Advisor (Solution B):**
+  - `Cmd+Alt+M` (`Ctrl+Alt+M`) Quick Check, quiet `🎯 ModelFit` Status Bar pill, native theme-aware Fit Card Webview, `#modelfit` Language Model Tool, and strictly read-only, non-sticky `@modelfit` advisor (`/check`, `/setup`, `/mode`, `/doctor`).
+- **General Multi-Domain Scoring (`src/modelfitCore.js` + shared `models.json`):**
+  - Evaluates prompts across **Writing & Communication**, **Research, Strategy & Business**, **Math, Science & Data**, **General & Everyday**, and **Software & Technical** domains with quiet-by-default restraint (max 2 nudges/chat, 3-ignore → 7-day snooze).
+- **Zero-Dependency Packaging (`scripts/build_vsix.py`):**
+  - Packages `modelfit-1.0.0.vsix` cleanly with zero runtime `npm` packages and graceful degradation for Open VSX editors.
