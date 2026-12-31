@@ -19,6 +19,22 @@ It's easy to leave the wrong model selected:
 
 ---
 
+## 🚀 Quick Install
+
+- **VS Code Marketplace (Recommended):** Search for **`ModelFit`** in the Extensions view (`Cmd+Shift+X` / `Ctrl+Shift+X`), open the [Visual Studio Marketplace listing](https://marketplace.visualstudio.com/items?itemName=MDMS.modelfit), or run in Quick Open (`Cmd+P` / `Ctrl+P`):
+  ```text
+  ext install MDMS.modelfit
+  ```
+- **Offline / Sideload (`.vsix`):** Download [`modelfit-1.0.0.vsix`](https://github.com/damiththa/ModelFit/raw/vscode-extension/modelfit-1.0.0.vsix) and run:
+  ```bash
+  code --install-extension modelfit-1.0.0.vsix
+  ```
+  *(Or in VS Code: **Extensions** → **`⋯`** menu → **Install from VSIX...**)*
+
+> **Requirements:** VS Code `1.95+`. Zero external packages, API keys, or runtime dependencies required.
+
+---
+
 ## 🧠 How It Works (Combined Passive Hook + Instant Turn-1 Check)
 
 <p align="center">
@@ -90,10 +106,21 @@ Configure in VS Code Settings (`Settings → Extensions → ModelFit`):
 
 ---
 
-## 🌿 Multi-Platform Repository
+## 🌿 Multi-Platform Repository &amp; Development
 
 - **`main` / `antigravity-extension`:** Google Antigravity native plugin (`v1.0.0`)
-- **`vscode-extension`:** VS Code / Open VSX extension (`v1.0.0`)
+- **`vscode-extension`:** VS Code / Open VSX extension (`v1.0.0`, publisher `MDMS`)
+
+### Package &amp; Test Locally (`vscode-extension`)
+```bash
+# Run JS + shared multi-domain parity tests & Python engine tests
+node tests/modelfitCore.test.js
+python3 -m unittest discover -s tests -v
+
+# Package a validated Marketplace .vsix (zero npm dependencies required)
+./install.sh --package-vscode
+# or: python3 scripts/build_vsix.py
+```
 
 ## 📄 License
 MIT

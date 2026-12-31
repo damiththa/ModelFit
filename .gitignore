@@ -5,6 +5,7 @@ __pycache__/
 .modelfit_state.json
 .nudge_feedback.json
 *.vsix
+!modelfit-*.vsix
 node_modules/
 dist/
 out/

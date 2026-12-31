@@ -11,6 +11,7 @@ All notable changes to **ModelFit for VS Code** will be documented in this file.
 - **Passive Copilot Chat Nudges (`src/hookRunner.js` — Solution A):**
   - 1-click global registration via VS Code's `chat.hookFilesLocations` user setting (no `.github/hooks/` clutter in project repos).
   - Fail-open `<5ms` `UserPromptSubmit` hook delivering friendly 1-line inline `systemMessage` tips at **0 extra LLM tokens** without replacing Copilot Agent mode.
+  - Automatic detection of organization-managed VS Code environments where `chat.useHooks` is locked off, keeping `Cmd+Alt+M`, Status Bar, `#modelfit`, and `@modelfit /check` seamless.
 - **Instant Turn-1 Pre-Flight Advisor (Solution B):**
   - `Cmd+Alt+M` (`Ctrl+Alt+M`) Quick Check, quiet `🎯 ModelFit` Status Bar pill, native theme-aware Fit Card Webview, `#modelfit` Language Model Tool, and strictly read-only, non-sticky `@modelfit` advisor (`/check`, `/setup`, `/mode`, `/doctor`).
 - **General Multi-Domain Scoring (`src/modelfitCore.js` + shared `models.json`):**

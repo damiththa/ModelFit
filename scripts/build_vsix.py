@@ -121,6 +121,12 @@ def package_vsix(output_dir: Path = ROOT_DIR) -> Path:
             "exceeding 200 chars triggers TF400898 upload errors."
         )
 
+    keywords = list(pkg.get("keywords", []))
+    if len(keywords) > 5:
+        raise ValueError(
+            f"VS Code Marketplace / vsce enforces <= 5 keywords (got {len(keywords)})."
+        )
+
     icon_rel = str(pkg["icon"])
     if icon_rel.lower().endswith(".svg"):
         raise ValueError("VS Code Marketplace rejects .svg package icons; icon must be .png")
@@ -128,10 +134,12 @@ def package_vsix(output_dir: Path = ROOT_DIR) -> Path:
     width, height = verify_png_dimensions(ROOT_DIR / icon_rel, min_dim=128)
     diag_w, diag_h = verify_png_dimensions(ROOT_DIR / "assets" / "how-it-works-diagram.png", min_dim=200)
 
-    # Ensure README does not contain raw mermaid code fences (not rendered on VS Code Marketplace)
+    # Ensure README is Marketplace-ready (no raw mermaid blocks or broken relative asset paths)
     readme_text = (ROOT_DIR / "README.md").read_text(encoding="utf-8")
     if "```mermaid" in readme_text:
         raise ValueError("README.md contains a raw ```mermaid block; use a PNG diagram for VS Code Marketplace")
+    if 'src="assets/' in readme_text or "](assets/" in readme_text:
+        raise ValueError("README.md contains relative assets/ image links; use absolute raw GitHub URLs for Marketplace")
 
     vsix_filename = f"{pkg['name']}-{pkg['version']}.vsix"
     vsix_path = output_dir / vsix_filename

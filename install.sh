@@ -8,7 +8,8 @@ set -euo pipefail
 #   ./install.sh --setup                   -> Re-run interactive dropdown & custom/BYOK LLM setup
 #   ./install.sh --workspace /path/to/repo -> Installs to /path/to/repo/.agents/plugins/modelfit
 #   ./install.sh --check                   -> Runs pre-flight requirement check only (Python 3.9+)
-#   ./install.sh --check-vscode            -> Runs pre-flight requirement check for Phase 2 VS Code extension (Node 18+, npm, Python 3.9+)
+#   ./install.sh --check-vscode            -> Runs pre-flight requirement check for VS Code extension packaging
+#   ./install.sh --package-vscode          -> Packages modelfit-*.vsix for Visual Studio Marketplace / Open VSX
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TARGET_DIR="${HOME}/.gemini/config/plugins/modelfit"
@@ -24,6 +25,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --check-vscode)
       MODE="check-vscode"
+      shift
+      ;;
+    --package-vscode)
+      MODE="package-vscode"
       shift
       ;;
     --workspace)
@@ -44,7 +49,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     *)
       echo "❌ Unknown flag: $1"
-      echo "   Supported flags: --defaults (-y), --setup, --workspace <path>, --check, --check-vscode"
+      echo "   Supported flags: --defaults (-y), --setup, --workspace <path>, --check, --check-vscode, --package-vscode"
       exit 1
       ;;
   esac
@@ -93,32 +98,18 @@ else
   echo "⚠️  OPTIONAL: 'git' not found in PATH (only needed for cloning/updating the repo)."
 fi
 
-# 4. Check Node.js & npm (ONLY required if --check-vscode is passed for Phase 2 VS Code Extension dev)
-if [[ "${MODE}" == "check-vscode" ]]; then
+# 4. Check VS Code Extension Requirements (when --check-vscode or --package-vscode is used)
+if [[ "${MODE}" == "check-vscode" || "${MODE}" == "package-vscode" ]]; then
   echo "────────────────────────────────────────────────────────────"
-  echo "🔍 Checking Phase 2 VS Code Extension Build Requirements (Node.js 18+ & npm)..."
-  if ! command -v node >/dev/null 2>&1; then
-    echo "❌ MISSING REQUIREMENT (VS Code Extension): 'node' was not found in your PATH."
-    echo "   Building the Phase 2 VS Code extension requires Node.js 18+ and npm."
-    echo "   Install via: brew install node   OR   https://nodejs.org/"
-    MISSING_REQS=1
-  else
+  echo "🔍 Checking VS Code Extension Packaging & Runtime Requirements..."
+  echo "ℹ️  End-User Runtime: VS Code 1.95+ only (zero external installs needed by Marketplace users)"
+  if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
     NODE_VER="$(node -v)"
-    NODE_MAJOR="$(node -e 'console.log(process.versions.node.split(".")[0].replace(/^v/, ""))')"
-    if [[ "${NODE_MAJOR}" -lt 18 ]]; then
-      echo "❌ OUTDATED REQUIREMENT (VS Code Extension): Node ${NODE_VER} detected, but Node.js 18+ is required."
-      MISSING_REQS=1
-    else
-      echo "✅ Node.js requirement met: ${NODE_VER} (>= v18)"
-    fi
-  fi
-
-  if ! command -v npm >/dev/null 2>&1; then
-    echo "❌ MISSING REQUIREMENT (VS Code Extension): 'npm' was not found in your PATH."
-    MISSING_REQS=1
-  else
     NPM_VER="$(npm -v)"
-    echo "✅ npm requirement met: v${NPM_VER}"
+    echo "✅ Node.js & npm detected: Node ${NODE_VER}, npm v${NPM_VER} (can also use 'npx @vscode/vsce package')"
+  else
+    echo "ℹ️  Optional CLI ('node' / 'npm') not installed on this machine."
+    echo "   • Ready right now: Zero-dependency Python VSIX builder (python3 scripts/build_vsix.py)"
   fi
 else
   echo "ℹ️  Note: Node.js / npm is NOT required for the Google Antigravity plugin."
@@ -133,6 +124,11 @@ fi
 
 if [[ "${MODE}" == "check-only" || "${MODE}" == "check-vscode" ]]; then
   echo "✅ All checked requirements are satisfied!"
+  exit 0
+fi
+
+if [[ "${MODE}" == "package-vscode" ]]; then
+  python3 "${SCRIPT_DIR}/scripts/build_vsix.py"
   exit 0
 fi
 
