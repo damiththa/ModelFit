@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/logo.png" alt="ModelFit Logo" width="108" height="108" />
+  <img src="https://raw.githubusercontent.com/damiththa/ModelFit/vscode-extension/assets/logo.png" alt="ModelFit Logo" width="108" height="108" />
   <h1>🎯 ModelFit for VS Code</h1>
   <p><strong>Pick the right AI model in your VS Code dropdown for every prompt — across writing, research, strategy, math, everyday questions, and coding.</strong></p>
   <p><em>Quiet sidekick &middot; Never hijacks Copilot Agent mode &middot; Runs locally in <code>&lt;5ms</code> &middot; Costs <strong>$0</strong> and <strong>0 extra LLM tokens</strong>.</em></p>
@@ -21,7 +21,11 @@ It's easy to leave the wrong model selected:
 
 ## 🧠 How It Works (Combined Passive Hook + Instant Turn-1 Check)
 
-![ModelFit for VS Code Architecture](assets/how-it-works-diagram.png)
+<p align="center">
+  <a href="https://github.com/damiththa/ModelFit">
+    <img src="https://raw.githubusercontent.com/damiththa/ModelFit/vscode-extension/assets/how-it-works-diagram.png" alt="ModelFit for VS Code Architecture" width="800" />
+  </a>
+</p>
 
 1. **Passive Nudges Inside Normal Copilot Chat *(1-Click Global Setup)*:**
    - Run **`ModelFit: Enable Passive Copilot Chat Nudges`** (or click **Enable Passive Nudges** on install).
@@ -92,4 +96,4 @@ Configure in VS Code Settings (`Settings → Extensions → ModelFit`):
 - **`vscode-extension`:** VS Code / Open VSX extension (`v1.0.0`)
 
 ## 📄 License
-[MIT](LICENSE)
+MIT

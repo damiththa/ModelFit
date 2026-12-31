@@ -19,10 +19,6 @@
     "llm",
     "copilot",
     "model-selection",
-    "quota",
-    "chat-hooks",
-    "byok",
-    "productivity",
     "modelfit"
   ],
   "repository": {
@@ -32,7 +28,7 @@
   "bugs": {
     "url": "https://github.com/damiththa/ModelFit/issues"
   },
-  "homepage": "https://github.com/damiththa/ModelFit/tree/vscode-extension#readme",
+  "homepage": "https://github.com/damiththa/ModelFit#readme",
   "main": "./src/extension.js",
   "activationEvents": [
     "onStartupFinished"
@@ -215,5 +211,11 @@
         }
       }
     }
+  },
+  "scripts": {
+    "package": "npx @vscode/vsce package",
+    "package:python": "python3 scripts/build_vsix.py",
+    "publish:vsce": "npx @vscode/vsce publish",
+    "test": "python3 -m unittest discover -s tests -v && node tests/modelfitCore.test.js"
   }
 }
