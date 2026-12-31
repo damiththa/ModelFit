@@ -12,4 +12,5 @@ rules/**
 skills/**
 scripts/**
 tests/**
+assets/logo.svg
 assets/how-it-works-diagram.svg

@@ -1,7 +1,7 @@
 {
   "name": "modelfit",
   "displayName": "ModelFit — Right-Size Your LLM for Every Prompt",
-  "description": "Quiet, zero-cost (<5ms, 0 extra tokens) LLM advisor for VS Code & Copilot across writing, research, strategy, math, everyday questions, and coding. Reads your live model dropdown automatically and gently nudges only when another model is clearly better.",
+  "description": "Quiet, zero-cost (<5ms, 0 extra tokens) LLM advisor for VS Code across writing, research, math, and coding. Reads your live dropdown and nudges when a better model fits.",
   "version": "1.0.0",
   "publisher": "MDMS",
   "license": "MIT",

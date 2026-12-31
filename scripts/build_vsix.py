@@ -115,6 +115,12 @@ def package_vsix(output_dir: Path = ROOT_DIR) -> Path:
         if not pkg.get(req_field):
             raise ValueError(f"package.json is missing required Marketplace field: '{req_field}'")
 
+    if len(str(pkg.get("description", ""))) > 200:
+        raise ValueError(
+            f"VS Code Marketplace enforces description <= 200 chars (got {len(str(pkg['description']))}); "
+            "exceeding 200 chars triggers TF400898 upload errors."
+        )
+
     icon_rel = str(pkg["icon"])
     if icon_rel.lower().endswith(".svg"):
         raise ValueError("VS Code Marketplace rejects .svg package icons; icon must be .png")
@@ -137,7 +143,6 @@ def package_vsix(output_dir: Path = ROOT_DIR) -> Path:
         (ROOT_DIR / "LICENSE", "extension/LICENSE.txt"),
         (ROOT_DIR / "models.json", "extension/models.json"),
         (ROOT_DIR / "assets" / "logo.png", "extension/assets/logo.png"),
-        (ROOT_DIR / "assets" / "logo.svg", "extension/assets/logo.svg"),
         (ROOT_DIR / "assets" / "how-it-works-diagram.png", "extension/assets/how-it-works-diagram.png"),
         (ROOT_DIR / "src" / "extension.js", "extension/src/extension.js"),
         (ROOT_DIR / "src" / "modelfitCore.js", "extension/src/modelfitCore.js"),
