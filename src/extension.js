@@ -94,9 +94,24 @@ function syncSettingsToDisk() {
 }
 
 /**
- * Checks whether ModelFit's global UserPromptSubmit hook is currently enabled in chat.hookFilesLocations.
+ * Detects whether Copilot Chat hooks are disabled in VS Code settings (e.g. managed by organization policy).
+ */
+function isHooksDisabledInSettings() {
+  try {
+    const chatCfg = vscode.workspace.getConfiguration("chat");
+    if (chatCfg.get("useHooks") === false) return true;
+    if (chatCfg.get("hooks.enabled") === false) return true;
+  } catch (_err) {
+    // Ignore on older VS Code / fork builds
+  }
+  return false;
+}
+
+/**
+ * Checks whether ModelFit's global UserPromptSubmit hook is currently active and allowed.
  */
 function isPassiveHooksEnabled() {
+  if (isHooksDisabledInSettings()) return false;
   try {
     const chatCfg = vscode.workspace.getConfiguration("chat");
     const locs = chatCfg.get("hookFilesLocations");
@@ -145,6 +160,14 @@ function buildHookCommand(extensionPath) {
 async function enablePassiveHooks(context) {
   syncSettingsToDisk();
   await refreshDropdownCache(context, true);
+
+  if (isHooksDisabledInSettings()) {
+    updateStatusBar();
+    vscode.window.showInformationMessage(
+      "🎯 ModelFit: Copilot Chat hooks (`chat.useHooks`) are disabled by your settings or organization policy. No problem — Cmd+Alt+M, #modelfit, and @modelfit /check work 100% locally without hooks!"
+    );
+    return false;
+  }
 
   const hookCommand = buildHookCommand(context.extensionPath);
   const hooksPayload = {
@@ -400,7 +423,8 @@ async function openFitCardWebview(context, draftPrompt, activeModelInput = null)
     demand,
     recommendation,
     pool,
-    isPassiveHooksEnabled()
+    isPassiveHooksEnabled(),
+    isHooksDisabledInSettings()
   );
 }
 
@@ -554,6 +578,7 @@ function activate(context) {
       const catalog = core.loadCatalog();
       const cfg = getActiveConfig();
       const hooksOn = isPassiveHooksEnabled();
+      const hooksDisabledBySettings = isHooksDisabledInSettings();
       const report = {
         status: (catalog.families || []).length >= 5 ? "healthy" : "error",
         platform: process.platform,
@@ -562,6 +587,7 @@ function activate(context) {
         liveDropdownModelsDetected: liveModels.length,
         liveDropdownModels: liveModels.map((m) => m.name || m.id),
         passiveCopilotHooksEnabled: hooksOn,
+        passiveCopilotHooksBlockedByPolicyOrSettings: hooksDisabledBySettings,
         hooksFilePath: HOOKS_CONFIG_PATH,
         config: cfg,
       };
@@ -590,12 +616,17 @@ function activate(context) {
 
         if (cmd === "mode") {
           const cfg = getActiveConfig();
+          const hookStateLabel = isHooksDisabledInSettings()
+            ? "Disabled by settings / organization policy"
+            : isPassiveHooksEnabled()
+            ? "ON"
+            : "OFF";
           stream.markdown(
             `### 🎯 ModelFit Settings\n` +
               `- **Mode:** \`${cfg.mode}\`\n` +
               `- **Directions:** \`${cfg.directions}\`\n` +
               `- **Sensitivity:** \`${cfg.sensitivity}\`\n` +
-              `- **Passive Copilot Hooks:** \`${isPassiveHooksEnabled() ? "ON" : "OFF"}\`\n`
+              `- **Passive Copilot Hooks:** \`${hookStateLabel}\`\n`
           );
           stream.button({ command: "modelfit.configureMode", title: "⚙️ Change Mode / Sensitivity" });
           return { metadata: { command: "mode" } };
@@ -604,14 +635,20 @@ function activate(context) {
         if (cmd === "setup") {
           const live = await refreshDropdownCache(context, true);
           const cfg = getActiveConfig();
+          const hooksBlocked = isHooksDisabledInSettings();
+          const hookNote = hooksBlocked
+            ? "Disabled by organization/settings (use `Cmd+Alt+M`, `#modelfit`, or `@modelfit /check`)"
+            : isPassiveHooksEnabled()
+            ? "Enabled"
+            : "Not enabled yet";
           stream.markdown(
             `### 🎯 ModelFit Dropdown & BYOK Setup\n` +
               `- **Live Dropdown Models Detected:** ${live.length}\n` +
               `- **Custom / BYOK Overrides:** ${Object.keys(cfg.customModels || {}).length}\n` +
-              `- **Passive Copilot Nudges:** ${isPassiveHooksEnabled() ? "Enabled" : "Not enabled yet"}\n`
+              `- **Passive Copilot Nudges:** ${hookNote}\n`
           );
           stream.button({ command: "modelfit.configureCustomModels", title: "➕ Add Custom / BYOK Models" });
-          if (!isPassiveHooksEnabled()) {
+          if (!hooksBlocked && !isPassiveHooksEnabled()) {
             stream.button({ command: "modelfit.enablePassiveHooks", title: "⚡ Enable Passive Copilot Nudges" });
           }
           return { metadata: { command: "setup" } };
@@ -655,7 +692,7 @@ function activate(context) {
           arguments: [draft],
           title: "📊 Open Fit Card",
         });
-        if (!isPassiveHooksEnabled()) {
+        if (!isHooksDisabledInSettings() && !isPassiveHooksEnabled()) {
           stream.button({
             command: "modelfit.enablePassiveHooks",
             title: "⚡ Enable Passive Nudges in Normal Chat",
@@ -702,24 +739,38 @@ function activate(context) {
     );
   }
 
-  // Polite, one-time welcome notification offering 1-click passive Copilot hook setup
+  // Polite, one-time welcome notification (adapts cleanly when org policy disables hooks)
   const welcomedKey = "modelfit.welcomed.v1";
   if (!context.globalState.get(welcomedKey) && !isPassiveHooksEnabled()) {
     context.globalState.update(welcomedKey, true);
-    vscode.window
-      .showInformationMessage(
-        "🎯 ModelFit installed! Want quiet, zero-token model nudges automatically inside Copilot Chat?",
-        "Enable Passive Nudges",
-        "Check a Prompt (Cmd+Alt+M)",
-        "Not Now"
-      )
-      .then((choice) => {
-        if (choice === "Enable Passive Nudges") {
-          vscode.commands.executeCommand("modelfit.enablePassiveHooks");
-        } else if (choice === "Check a Prompt (Cmd+Alt+M)") {
-          vscode.commands.executeCommand("modelfit.checkPrompt");
-        }
-      });
+    if (isHooksDisabledInSettings()) {
+      vscode.window
+        .showInformationMessage(
+          "🎯 ModelFit is ready! Press Cmd+Alt+M (or use @modelfit /check / #modelfit) anytime to find the best model in your dropdown at 0 tokens.",
+          "Check a Prompt (Cmd+Alt+M)",
+          "Dismiss"
+        )
+        .then((choice) => {
+          if (choice === "Check a Prompt (Cmd+Alt+M)") {
+            vscode.commands.executeCommand("modelfit.checkPrompt");
+          }
+        });
+    } else {
+      vscode.window
+        .showInformationMessage(
+          "🎯 ModelFit installed! Want quiet, zero-token model nudges automatically inside Copilot Chat?",
+          "Enable Passive Nudges",
+          "Check a Prompt (Cmd+Alt+M)",
+          "Not Now"
+        )
+        .then((choice) => {
+          if (choice === "Enable Passive Nudges") {
+            vscode.commands.executeCommand("modelfit.enablePassiveHooks");
+          } else if (choice === "Check a Prompt (Cmd+Alt+M)") {
+            vscode.commands.executeCommand("modelfit.checkPrompt");
+          }
+        });
+    }
   }
 }
 

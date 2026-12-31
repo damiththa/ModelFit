@@ -1233,7 +1233,15 @@ function escapeHtml(str) {
 /**
  * Builds the VS Code Webview HTML for the ModelFit Interactive Fit Card.
  */
-function buildWebviewFitCardHtml(promptText, activeModel, demand, recommendation, pool, hooksEnabled = false) {
+function buildWebviewFitCardHtml(
+  promptText,
+  activeModel,
+  demand,
+  recommendation,
+  pool,
+  hooksEnabled = false,
+  hooksDisabledByPolicy = false
+) {
   const score = Number(demand.demandScore || 0);
   const bestName = String(recommendation.bestForPrompt || recommendation.recommendedModel || "");
   const shouldNudge = Boolean(recommendation.shouldNudge);
@@ -1277,6 +1285,12 @@ function buildWebviewFitCardHtml(promptText, activeModel, demand, recommendation
         );
       })
       .join("\n") || `<div class="muted">No dropdown models detected yet. Click Refresh Dropdown below.</div>`;
+
+  const hookBtnHtml = hooksDisabledByPolicy
+    ? ""
+    : `<button class="sec" onclick="send('toggleHooks')">${
+        hooksEnabled ? "Passive Copilot Nudges: ON" : "Enable Passive Copilot Nudges"
+      }</button>`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -1333,7 +1347,7 @@ function buildWebviewFitCardHtml(promptText, activeModel, demand, recommendation
   <div class="actions">
     <button onclick="send('copyModel', ${JSON.stringify(bestName)})">Copy Model Name</button>
     <button class="sec" onclick="send('checkAnother')">Check Another Prompt</button>
-    <button class="sec" onclick="send('toggleHooks')">${hooksEnabled ? "Passive Copilot Nudges: ON" : "Enable Passive Copilot Nudges"}</button>
+    ${hookBtnHtml}
     <button class="sec" onclick="send('configureCustom')">Custom / BYOK Models</button>
   </div>
   <div class="muted">Evaluated Dropdown Pool (${escapeHtml(recommendation.poolSource)} · ${sortedPool.length} model(s)):</div>

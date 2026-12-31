@@ -55,6 +55,7 @@ It's easy to leave the wrong model selected:
 - **Per-chat budget:** At most **2 nudges per chat** (plus one rescue if repeated errors occur).
 - **Learns your habits:** Ignore the same nudge type **3 times** and ModelFit automatically snoozes it for **7 days** (reset anytime via `ModelFit: Reset Learned 7-Day Nudge Snoozes`).
 - **Zero network calls & zero external dependencies:** Runs 100% locally in `<5ms`—no API keys, no telemetry, no prompts ever leave your machine.
+- **Enterprise / Managed VS Code friendly:** If your organization locks `chat.useHooks` to disabled, ModelFit detects it automatically and stays cleanly out of the way while `Cmd+Alt+M`, the Status Bar, `#modelfit`, and `@modelfit /check` keep working 100% locally.
 - **Compatible across editors:** Gracefully degrades on Open VSX / VS Code forks (Cursor, Windsurf, Antigravity IDE) even when `vscode.lm` or Copilot Chat hooks aren't present.
 
 ---
